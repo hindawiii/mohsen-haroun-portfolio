@@ -247,8 +247,8 @@ function TagsInput({ value, onChange }: { value: string[]; onChange: (v: string[
 function PinSettings() {
   const [a, setA] = useState(""); const [b, setB] = useState("");
   const save = async () => {
-    if (!/^\d{4,8}$/.test(a)) return toast.error("الرمز يجب أن يكون من 4 إلى 8 أرقام");
-    if (a !== b) return toast.error("الرمزان غير متطابقين");
+    if (!/^\d{4,8}$/.test(a)) { toast.error("الرمز يجب أن يكون من 4 إلى 8 أرقام"); return; }
+    if (a !== b) { toast.error("الرمزان غير متطابقين"); return; }
     localStorage.setItem(PIN_KEY, await hash(a)); setA(""); setB(""); toast.success("تم تغيير الرمز");
   };
   return (
