@@ -1,12 +1,17 @@
 import { useSyncExternalStore } from "react";
 import { defaultProjects, type L, type Project } from "@/data/projects";
+import { defaultTheme, type ThemeSettings } from "@/lib/theme";
 
+export type Stat = { value: string; label: L };
 export type SiteContent = {
-  profile: { name: L; title: L; bio: L; email: string; github: string; status: L; resumeUrl: string };
+  profile: { name: L; title: L; bio: L; email: string; github: string; status: L; resumeUrl: string; initials: string };
+  media: { avatar: string; heroPortrait: string; aboutPortrait: string };
   hero: { badge: L; headline: L; sub: L };
+  stats: Stat[];
   skills: { group: L; items: string[] }[];
   ticker: string[];
   footer: { text: L; contactBlurb: L };
+  theme: ThemeSettings;
   projects: Project[];
 };
 
@@ -22,7 +27,9 @@ export const defaultContent: SiteContent = {
     github: "https://github.com/hindawiii",
     status: { en: "Open to collaborations", ar: "متاح للتعاون" },
     resumeUrl: "",
+    initials: "MH",
   },
+  media: { avatar: "", heroPortrait: "", aboutPortrait: "" },
   hero: {
     badge: { en: "AI & Full-Stack Engineer", ar: "مهندس ذكاء اصطناعي وويب متكامل" },
     headline: { en: "Engineering intelligent systems for real-world Arabic data.", ar: "أبني أنظمة ذكية تفهم البيانات العربية الواقعية." },
@@ -31,10 +38,17 @@ export const defaultContent: SiteContent = {
       ar: "من خطوط النماذج اللغوية ومعالجة الكلام إلى تطبيقات ويب جاهزة للإنتاج — بمعمارية واضحة ونتائج قابلة للقياس.",
     },
   },
+  stats: [
+    { value: "6+", label: { en: "Shipped & in-progress products", ar: "منتجات منجزة وقيد التطوير" } },
+    { value: "3", label: { en: "Arabic-first AI systems", ar: "أنظمة ذكاء عربية أولاً" } },
+    { value: "20+", label: { en: "Automated tests in Nadi", ar: "اختباراً آلياً في نادي" } },
+    { value: "2", label: { en: "Languages, full RTL/LTR", ar: "لغتان بدعم كامل للاتجاهين" } },
+  ],
   skills: [
     { group: { en: "AI & Data", ar: "الذكاء الاصطناعي والبيانات" }, items: ["Python", "PyTorch", "Gemini API", "Speech Recognition", "Web Scraping"] },
     { group: { en: "Frontend", ar: "الواجهات" }, items: ["TypeScript", "React", "Next.js", "Tailwind CSS", "Vite"] },
     { group: { en: "Backend & Infra", ar: "الخوادم والبنية" }, items: ["FastAPI", "Supabase", "PostgreSQL", "Docker", "WASM / FFmpeg"] },
+    { group: { en: "Practices", ar: "الممارسات" }, items: ["System Design", "Testing", "CI/CD", "Accessibility", "i18n / RTL"] },
   ],
   ticker: ["Python", "TypeScript", "React", "Next.js", "FastAPI", "PyTorch", "Gemini API", "Supabase", "PostgreSQL", "Docker", "Tailwind CSS"],
   footer: {
@@ -44,6 +58,7 @@ export const defaultContent: SiteContent = {
       ar: "لديك مشروع أو فكرة بحثية أو فرصة عمل؟ أرسل رسالة وسأرد خلال 48 ساعة.",
     },
   },
+  theme: defaultTheme,
   projects: defaultProjects,
 };
 
@@ -51,26 +66,81 @@ const KEY = "mh-content-v1";
 const listeners = new Set<() => void>();
 let cache: SiteContent | null = null;
 
+/** Fill sections missing from older saved content with defaults. */
+export function normalize(raw: Partial<SiteContent>): SiteContent {
+  const d = defaultContent;
+  return {
+    ...d,
+    ...raw,
+    profile: { ...d.profile, ...raw.profile },
+    media: { ...d.media, ...raw.media },
+    hero: { ...d.hero, ...raw.hero },
+    footer: { ...d.footer, ...raw.footer },
+    theme: { ...d.theme, ...raw.theme },
+    stats: raw.stats ?? d.stats,
+    skills: raw.skills ?? d.skills,
+    ticker: raw.ticker ?? d.ticker,
+    projects: raw.projects ?? d.projects,
+  };
+}
+
 function read(): SiteContent {
   if (cache) return cache;
   try {
     const raw = localStorage.getItem(KEY);
-    cache = raw ? { ...defaultContent, ...(JSON.parse(raw) as Partial<SiteContent>) } : defaultContent;
+    cache = raw ? normalize(JSON.parse(raw) as Partial<SiteContent>) : defaultContent;
   } catch {
     cache = defaultContent;
   }
   return cache;
 }
+const emit = () => listeners.forEach((f) => f());
 
-export function setContent(next: SiteContent) {
+// ---- Undo history (in memory, grouped so a burst of typing is one step) ----
+const history: SiteContent[] = [];
+let lastPush = 0;
+const histListeners = new Set<() => void>();
+export const HISTORY_LIMIT = 50;
+
+/** Returns false when the browser storage is full (e.g. too many large images). */
+export function setContent(next: SiteContent, opts: { group?: boolean } = {}): boolean {
+  const prev = read();
+  const now = Date.now();
+  if (!(opts.group !== false && now - lastPush < 900)) {
+    history.push(prev);
+    if (history.length > HISTORY_LIMIT) history.shift();
+    histListeners.forEach((f) => f());
+  }
+  lastPush = now;
   cache = next;
-  localStorage.setItem(KEY, JSON.stringify(next));
-  listeners.forEach((f) => f());
+  emit();
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function undo(): boolean {
+  const prev = history.pop();
+  if (!prev) return false;
+  cache = prev;
+  lastPush = 0;
+  try { localStorage.setItem(KEY, JSON.stringify(prev)); } catch { /* keep in memory */ }
+  emit();
+  histListeners.forEach((f) => f());
+  return true;
+}
+export function useHistoryCount() {
+  return useSyncExternalStore(
+    (f) => { histListeners.add(f); return () => histListeners.delete(f); },
+    () => history.length,
+    () => 0,
+  );
 }
 export function resetContent() {
+  setContent(defaultContent, { group: false });
   localStorage.removeItem(KEY);
-  cache = defaultContent;
-  listeners.forEach((f) => f());
 }
 
 function subscribe(f: () => void) {

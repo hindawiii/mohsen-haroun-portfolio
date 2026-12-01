@@ -52,5 +52,11 @@ export const ui = {
   errName: { en: "Please enter your name.", ar: "يرجى إدخال اسمك." },
   errEmail: { en: "Please enter a valid email.", ar: "يرجى إدخال بريد صحيح." },
   errMsg: { en: "Message should be at least 10 characters.", ar: "يجب ألا تقل الرسالة عن 10 أحرف." },
+  gallery: { en: "Architecture & UI gallery", ar: "معرض الواجهة والمعمارية" },
+  shot_ui: { en: "App interface", ar: "واجهة التطبيق" },
+  shot_arch: { en: "Architecture diagram", ar: "مخطط المعمارية" },
+  shot_output: { en: "System output", ar: "مخرج النظام" },
+  impact: { en: "Impact at a glance", ar: "الأثر باختصار" },
+  portraitAlt: { en: "Portrait of", ar: "صورة" },
   noResume: { en: "Resume isn't uploaded yet — email me for a copy.", ar: "السيرة الذاتية غير متاحة حالياً — راسلني للحصول على نسخة." },
 };

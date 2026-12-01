@@ -13,6 +13,12 @@ export type Project = {
   architecture: L[];
   challenges: L[];
   milestones: L[];
+  /** Cover image (data URL or https URL). Empty = generated placeholder. */
+  cover?: string;
+  /** Deep-dive gallery. Empty = generated UI / architecture / output placeholders. */
+  gallery?: { src: string; caption: L }[];
+  /** "featured" cards span two columns on large screens. */
+  placement?: "grid" | "featured";
 };
 
 const l = (en: string, ar: string): L => ({ en, ar });
