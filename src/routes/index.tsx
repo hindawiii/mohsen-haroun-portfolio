@@ -9,6 +9,7 @@ import { portraitSvg } from "@/lib/placeholders";
 import { coverOf, galleryOf } from "@/lib/projectMedia";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import { FloatingDock } from "@/components/FloatingDock";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -148,6 +149,7 @@ function Index() {
           {open && <DeepDive p={open.p} i={open.i} />}
         </DialogContent>
       </Dialog>
+      <FloatingDock />
     </div>
   );
 }
