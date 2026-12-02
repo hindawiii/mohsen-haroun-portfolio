@@ -45,23 +45,23 @@ function Index() {
       {/* Floating capsule header */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 pt-safe">
         <div className="mx-auto mt-3 w-full max-w-5xl px-gutter">
-          <div className="glass pointer-events-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-full py-1.5 ps-1.5 pe-2 sm:flex sm:justify-between">
+          <div className="glass pointer-events-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl py-1.5 ps-1.5 pe-2 sm:flex sm:justify-between">
             <a href="#top" className="flex min-w-0 items-center gap-2.5" aria-label="Home">
               <img src={avatar} alt="" className="h-9 w-9 shrink-0 rounded-full border border-primary/40 object-cover" />
-              <span className="grid h-7 shrink-0 place-items-center rounded-full border border-primary/40 px-2 font-mono text-xs font-bold text-primary" dir="ltr">{c.profile.initials}</span>
+              <span className="glass-control grid h-7 shrink-0 place-items-center rounded-lg px-2 font-mono text-xs font-bold text-primary" dir="ltr">{c.profile.initials}</span>
               <span className="hidden truncate text-sm font-semibold md:inline">{t(c.profile.name)}</span>
             </a>
             <nav className="hidden items-center gap-1 text-sm text-muted-foreground lg:flex">
-              {nav.map(([id, l]) => <a key={id} href={`#${id}`} className="rounded-full px-3 py-1.5 transition-colors hover:bg-foreground/5 hover:text-foreground">{t(l)}</a>)}
+              {nav.map(([id, l]) => <a key={id} href={`#${id}`} className="rounded-lg px-3 py-1.5 transition-colors hover:bg-foreground/5 hover:text-foreground">{t(l)}</a>)}
             </nav>
             <div className="flex shrink-0 items-center gap-1.5">
-              <button onClick={() => setLang(lang === "en" ? "ar" : "en")} className="h-8 rounded-full border border-border px-3 font-mono text-xs hover:border-primary" aria-label="Switch language">{lang === "en" ? "AR" : "EN"}</button>
-              <a href={c.profile.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="grid h-8 w-8 place-items-center rounded-full border border-border hover:border-primary"><Github className="h-4 w-4" /></a>
-              <a href={c.profile.resumeUrl || "#"} onClick={onResume} target="_blank" rel="noreferrer" className="hidden h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground sm:inline-flex">
+              <button onClick={() => setLang(lang === "en" ? "ar" : "en")} className="glass-control h-8 rounded-lg px-3 font-mono text-xs hover:border-primary" aria-label="Switch language">{lang === "en" ? "AR" : "EN"}</button>
+              <a href={c.profile.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="glass-control grid h-8 w-8 place-items-center rounded-lg hover:border-primary"><Github className="h-4 w-4" /></a>
+              <a href={c.profile.resumeUrl || "#"} onClick={onResume} target="_blank" rel="noreferrer" className="glass-control-primary hidden h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold sm:inline-flex">
                 <FileText className="h-3.5 w-3.5" />{t(ui.resume)}
               </a>
               <Sheet open={menu} onOpenChange={setMenu}>
-                <SheetTrigger className="grid h-8 w-8 place-items-center rounded-full border border-border lg:hidden" aria-label="Menu"><Menu className="h-4 w-4" /></SheetTrigger>
+                <SheetTrigger className="glass-control grid h-8 w-8 place-items-center rounded-lg lg:hidden" aria-label="Menu"><Menu className="h-4 w-4" /></SheetTrigger>
                 <SheetContent side={lang === "ar" ? "left" : "right"} className="bg-background pt-safe">
                   <SheetTitle className="flex items-center gap-3"><img src={avatar} alt="" className="h-10 w-10 rounded-full object-cover" /><span>{t(c.profile.name)}</span></SheetTitle>
                   <nav className="mt-6 flex flex-col gap-1">
@@ -82,7 +82,7 @@ function Index() {
           <SectionTitle k="01" title={t(ui.projects)} />
           <div className="mt-fluid flex flex-wrap gap-2">
             {(["all", "ai", "fullstack"] as const).map((f) => (
-              <button key={f} onClick={() => setFilter(f)} className={`rounded-full border px-4 py-1.5 text-sm transition ${filter === f ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>{t(ui[f])}</button>
+              <button key={f} onClick={() => setFilter(f)} className={`rounded-xl px-4 py-1.5 text-card-body transition ${filter === f ? "glass-control-primary" : "glass-control text-muted-foreground hover:border-primary hover:text-foreground"}`}>{t(ui[f])}</button>
             ))}
           </div>
           {shown.length === 0 ? (
@@ -104,12 +104,12 @@ function Index() {
 
         <section id="skills" className={`${wrap} scroll-mt-24 py-section`}>
           <SectionTitle k="03" title={t(ui.skills)} />
-          <div className="mt-fluid grid grid-cols-2 gap-fluid lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-fluid grid grid-cols-[repeat(2,minmax(0,1fr))] gap-fluid lg:grid-cols-3 xl:grid-cols-4">
             {c.skills.map((g, i) => (
-              <div key={i} className="rounded-xl border border-border bg-card p-[var(--space-2)]">
-                <h3 className="text-sm font-semibold text-primary sm:text-base">{t(g.group)}</h3>
+              <div key={i} className="min-w-0 rounded-xl border border-border bg-card p-[var(--space-2)]">
+                <h3 className="text-card-title break-words font-semibold text-primary">{t(g.group)}</h3>
                 <div className="mt-3 flex flex-wrap gap-1.5" dir="ltr">
-                  {g.items.map((s) => <span key={s} className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11px] sm:text-xs">{s}</span>)}
+                  {g.items.map((s) => <span key={s} className="glass-control max-w-full break-words rounded-md px-2 py-0.5 font-mono text-tag">{s}</span>)}
                 </div>
               </div>
             ))}
@@ -161,7 +161,7 @@ function Hero({ c }: { c: SiteContent }) {
       <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
       <div className={`${wrap} relative grid items-center gap-fluid-lg pb-[var(--space-4)] pt-[calc(var(--space-5)+4rem)] lg:grid-cols-[1.35fr_1fr]`}>
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-xs text-muted-foreground">
+          <span className="glass inline-flex max-w-full items-center gap-2 rounded-xl px-3 py-1 text-card-meta text-muted-foreground">
             <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75" /><span className="relative h-2 w-2 rounded-full bg-accent" /></span>
             {t(c.profile.status)} · {t(c.hero.badge)}
           </span>
@@ -170,8 +170,8 @@ function Hero({ c }: { c: SiteContent }) {
           </h1>
           <p className="text-lead mt-[var(--space-2)] max-w-2xl text-muted-foreground">{t(c.hero.sub)}</p>
           <div className="mt-[var(--space-3)] flex flex-wrap gap-3">
-            <a href="#projects" className="rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-glow">{t(ui.viewProjects)}</a>
-            <a href="#contact" className="rounded-full border border-border px-5 py-3 text-sm font-semibold hover:border-primary">{t(ui.getInTouch)}</a>
+            <a href="#projects" className="glass-control-primary rounded-xl px-5 py-3 text-sm font-semibold">{t(ui.viewProjects)}</a>
+            <a href="#contact" className="glass-control rounded-xl px-5 py-3 text-sm font-semibold hover:border-primary">{t(ui.getInTouch)}</a>
           </div>
         </div>
         <div
@@ -195,11 +195,11 @@ function Hero({ c }: { c: SiteContent }) {
       </div>
       {/* Metrics strip */}
       <div className={`${wrap} relative pb-[var(--space-4)]`}>
-        <div className="grid grid-cols-2 gap-fluid lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-fluid lg:grid-cols-4">
           {c.stats.map((s, i) => (
-            <div key={i} className="rounded-xl border border-border bg-card/70 p-[var(--space-2)]">
+            <div key={i} className="min-w-0 rounded-xl border border-border bg-card/70 p-[var(--space-2)]">
               <div className="font-display text-h2 font-bold text-gradient" dir="ltr">{s.value}</div>
-              <div className="mt-1 text-xs text-muted-foreground sm:text-sm">{t(s.label)}</div>
+              <div className="mt-1 text-card-meta break-words text-muted-foreground">{t(s.label)}</div>
               <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted"><div className="bg-gradient-accent h-full" style={{ width: `${55 + ((i * 17) % 40)}%` }} /></div>
             </div>
           ))}
@@ -218,7 +218,7 @@ function About({ c }: { c: SiteContent }) {
   const { t } = useLang();
   const portrait = c.media.aboutPortrait || portraitSvg(c.profile.initials, "tall");
   const badges = c.stats.slice(0, 3);
-  const pos = ["-start-3 top-6", "-end-3 top-1/2", "start-6 -bottom-4"];
+  const pos = ["start-1 top-4 sm:-start-3 sm:top-6", "end-1 top-1/2 sm:-end-3", "start-4 -bottom-4 sm:start-6"];
   return (
     <section id="about" className="scroll-mt-24 border-y border-border/60 bg-card/30">
       <div className={`${wrap} grid items-center gap-fluid-lg py-section md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
@@ -229,13 +229,13 @@ function About({ c }: { c: SiteContent }) {
           {badges.map((b, i) => (
             <div key={i} className={`glass animate-float absolute ${pos[i]} rounded-xl px-3 py-2`} style={{ animationDelay: `${i * 0.8}s` }}>
               <div className="font-display text-lg font-bold text-primary" dir="ltr">{b.value}</div>
-              <div className="max-w-[8rem] text-[11px] leading-tight text-muted-foreground">{t(b.label)}</div>
+              <div className="max-w-[8rem] text-card-meta break-words text-muted-foreground">{t(b.label)}</div>
             </div>
           ))}
         </div>
         <div className="min-w-0">
           <SectionTitle k="04" title={t(ui.about)} />
-          <h3 className="mt-[var(--space-2)] text-xl font-bold sm:text-2xl">{t(c.profile.name)} <span className="text-muted-foreground">— {t(c.profile.title)}</span></h3>
+          <h3 className="mt-[var(--space-2)] text-h3 break-words font-bold">{t(c.profile.name)} <span className="text-muted-foreground">— {t(c.profile.title)}</span></h3>
           <p className="text-lead mt-3 text-muted-foreground">{t(c.profile.bio)}</p>
         </div>
       </div>
@@ -255,7 +255,7 @@ function SectionTitle({ k, title }: { k: string; title: string }) {
 function StatusTag({ s }: { s: ProjectStatus }) {
   const { t } = useLang();
   return (
-    <span className="glass inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs">
+    <span className="glass inline-flex items-center gap-2 rounded-lg px-2.5 py-1 text-card-meta">
       <span className="relative flex h-2 w-2"><span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 ${statusColor[s]}`} /><span className={`relative h-2 w-2 rounded-full ${statusColor[s]}`} /></span>
       {t(ui[`status_${s}`])}
     </span>
@@ -263,7 +263,7 @@ function StatusTag({ s }: { s: ProjectStatus }) {
 }
 
 function Tech({ items }: { items: string[] }) {
-  return <div className="flex flex-wrap gap-1.5" dir="ltr">{items.map((x) => <span key={x} className="rounded border border-border bg-muted px-2 py-0.5 font-mono text-[11px]">{x}</span>)}</div>;
+  return <div className="flex flex-wrap gap-1.5" dir="ltr">{items.map((x) => <span key={x} className="glass-control max-w-full break-words rounded-md px-2 py-0.5 font-mono text-tag">{x}</span>)}</div>;
 }
 
 function ProjectCard({ p, i, onOpen }: { p: Project; i: number; onOpen: () => void }) {
@@ -280,15 +280,15 @@ function ProjectCard({ p, i, onOpen }: { p: Project; i: number; onOpen: () => vo
         <img src={coverOf(p, i)} alt={t(p.name)} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
         <span className="absolute start-3 top-3"><StatusTag s={p.status} /></span>
       </button>
-      <div className="relative flex flex-1 flex-col p-[var(--space-2)]">
+      <div className="relative flex min-w-0 flex-1 flex-col p-[var(--space-2)]">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-muted-foreground">{t(ui[p.category])}</span>
-          <a href={p.repo} target="_blank" rel="noreferrer" aria-label="GitHub repo" className="relative z-20 text-muted-foreground hover:text-primary"><Github className="h-4 w-4" /></a>
+          <span className="text-card-meta break-words text-muted-foreground">{t(ui[p.category])}</span>
+          <a href={p.repo} target="_blank" rel="noreferrer" aria-label="GitHub repo" className="relative z-20 shrink-0 text-muted-foreground hover:text-primary"><Github className="h-4 w-4" /></a>
         </div>
-        <h3 className="mt-1 text-lg font-bold">{t(p.name)}</h3>
-        <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">{t(p.summary)}</p>
+        <h3 className="mt-1 text-card-title break-words font-bold">{t(p.name)}</h3>
+        <p className="mt-2 line-clamp-3 flex-1 text-card-body break-words text-muted-foreground">{t(p.summary)}</p>
         <div className="mt-3"><Tech items={p.tech.slice(0, 4)} /></div>
-        <button onClick={onOpen} className="relative z-20 mt-4 inline-flex items-center justify-between rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-medium text-primary hover:bg-primary/10">
+        <button onClick={onOpen} className="glass-control-primary relative z-20 mt-4 inline-flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-card-body font-medium hover:border-primary">
           {t(ui.deepDive)}<ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" />
         </button>
       </div>
@@ -305,8 +305,8 @@ function DeepDive({ p, i }: { p: Project; i: number }) {
     <>
       <DialogHeader className="text-start">
         <div><StatusTag s={p.status} /></div>
-        <DialogTitle className="font-display text-2xl">{t(p.name)}</DialogTitle>
-        <DialogDescription>{t(p.summary)}</DialogDescription>
+        <DialogTitle className="font-display text-h3 break-words">{t(p.name)}</DialogTitle>
+        <DialogDescription className="text-card-body break-words">{t(p.summary)}</DialogDescription>
       </DialogHeader>
       {shot && (
         <Block title={t(ui.gallery)} tone="text-primary">
@@ -359,12 +359,12 @@ function Pipeline() {
   const [active, setActive] = useState(0);
   return (
     <div className="mt-fluid">
-      <div className="grid grid-cols-2 gap-fluid lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-fluid lg:grid-cols-4">
         {stages.map((s, i) => (
-          <button key={i} onClick={() => setActive(i)} className={`relative rounded-xl border p-[var(--space-2)] text-start transition ${active === i ? "border-primary bg-primary/10 shadow-glow" : "border-border bg-card hover:border-primary/40"}`}>
-            <div className="flex items-center justify-between"><s.icon className="h-5 w-5 text-primary sm:h-6 sm:w-6" /><span className="font-mono text-xs text-muted-foreground">0{i + 1}</span></div>
-            <h4 className="mt-3 text-sm font-semibold sm:text-base">{s[lang]}</h4>
-            <p className="mt-1 text-xs text-muted-foreground">{s.d[lang]}</p>
+          <button key={i} onClick={() => setActive(i)} className={`relative min-w-0 rounded-xl border p-[var(--space-2)] text-start transition ${active === i ? "border-primary bg-primary/10 shadow-glow" : "border-border bg-card hover:border-primary/40"}`}>
+            <div className="flex items-center justify-between"><s.icon className="h-5 w-5 text-primary sm:h-6 sm:w-6" /><span className="font-mono text-card-meta text-muted-foreground">0{i + 1}</span></div>
+            <h4 className="mt-3 text-card-title break-words font-semibold">{s[lang]}</h4>
+            <p className="mt-1 text-card-meta break-words text-muted-foreground">{s.d[lang]}</p>
           </button>
         ))}
       </div>
@@ -372,7 +372,7 @@ function Pipeline() {
         <div className="bg-gradient-accent h-full transition-all duration-500" style={{ width: `${((active + 1) / stages.length) * 100}%` }} />
         <span className="animate-flow absolute top-0 h-1 w-10 rounded-full bg-foreground/70" />
       </div>
-      <div className="mt-3 flex items-center gap-2 font-mono text-xs text-muted-foreground" dir="ltr"><Cpu className="h-3.5 w-3.5 shrink-0 text-accent" />{stages.slice(0, active + 1).map((s) => s.en).join(" → ")}</div>
+      <div className="mt-3 flex items-start gap-2 font-mono text-card-meta text-muted-foreground" dir="ltr"><Cpu className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" /><span className="min-w-0 break-words">{stages.slice(0, active + 1).map((s) => s.en).join(" → ")}</span></div>
     </div>
   );
 }
@@ -394,9 +394,9 @@ function ContactForm({ email }: { email: string }) {
     toast.success(t(ui.sent));
     setF({ name: "", email: "", message: "" });
   };
-  const field = "w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm outline-none focus:border-primary";
+  const field = "w-full rounded-lg border border-input bg-card px-3 py-2.5 text-card-body outline-none focus:border-primary";
   return (
-    <form onSubmit={submit} noValidate className="space-y-4 rounded-2xl border border-border bg-card/50 p-[var(--space-3)]">
+    <form onSubmit={submit} noValidate className="space-y-4 rounded-2xl border border-border bg-card/50 p-[var(--space-2)] sm:p-[var(--space-3)]">
       <div className="grid gap-4 sm:grid-cols-2">
         {(["name", "email"] as const).map((k) => (
           <label key={k} className="block text-sm">
@@ -411,7 +411,7 @@ function ContactForm({ email }: { email: string }) {
         <textarea rows={5} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} className={`${field} mt-1.5`} />
         {err["message"] && <span className="mt-1 block text-xs text-destructive">{err["message"]}</span>}
       </label>
-      <button className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-semibold text-primary-foreground"><Send className="h-4 w-4 rtl:-scale-x-100" />{t(ui.send)}</button>
+      <button className="glass-control-primary inline-flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold"><Send className="h-4 w-4 rtl:-scale-x-100" />{t(ui.send)}</button>
     </form>
   );
 }

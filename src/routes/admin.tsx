@@ -85,7 +85,7 @@ function Login({ onOpen }: { onOpen: () => void }) {
         <label className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-[var(--primary)]" />تذكرني على هذا الجهاز</label>
         {wait > 0 ? <p className="mt-3 text-sm text-warning">الدخول متوقف مؤقتاً — {wait} ثانية</p> : err && <p className="mt-3 text-sm text-destructive">{err}</p>}
         {isDefault && <p className="mt-3 text-xs text-muted-foreground">كلمة المرور الافتراضية: 2026 — غيّرها من تبويب "الأمان".</p>}
-        <button disabled={wait > 0} className="mt-5 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground shadow-glow disabled:opacity-50">دخول</button>
+        <button disabled={wait > 0} className="glass-control-primary mt-5 w-full rounded-xl py-3 font-semibold disabled:opacity-50">دخول</button>
       </form>
     </div>
   );
@@ -132,7 +132,7 @@ function Bi({ label, value, onChange, area }: { label: string; value: L; onChang
 }
 function Card({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-[var(--space-2)]">
+    <section className="min-w-0 rounded-2xl border border-border bg-card p-[var(--space-2)]">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">{title}</h2>{actions}</div>
       <div className="space-y-4">{children}</div>
     </section>
@@ -236,18 +236,18 @@ function Panel({ onLock }: { onLock: () => void }) {
   };
   const pi = c.projects.findIndex((x) => x.id === sel);
   const p = c.projects[pi];
-  const btn = "inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 hover:border-primary";
+  const btn = "glass-control inline-flex items-center gap-1 rounded-xl px-3 py-1.5 hover:border-primary";
 
   return (
     <div dir="rtl" className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-30 pt-safe">
         <div className="mx-auto mt-2 max-w-6xl px-gutter">
-          <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 py-2 sm:rounded-full">
-            <div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-primary/40 font-mono text-xs font-bold text-primary">{c.profile.initials}</span><div className="min-w-0"><h1 className="truncate text-sm font-bold">لوحة التحكم</h1><p className="text-xs text-accent">حفظ تلقائي · تزامن فوري</p></div></div>
+          <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 py-2">
+            <div className="flex min-w-0 items-center gap-3"><span className="glass-control grid h-8 w-8 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold text-primary">{c.profile.initials}</span><div className="min-w-0"><h1 className="truncate text-sm font-bold">لوحة التحكم</h1><p className="text-xs text-accent">حفظ تلقائي · تزامن فوري</p></div></div>
             <div className="flex flex-wrap gap-2 text-xs">
               <button disabled={!steps} onClick={() => { if (undo()) toast("تم التراجع"); }} className={`${btn} disabled:opacity-40`}><Undo2 className="h-3.5 w-3.5" />تراجع{steps ? ` (${steps})` : ""}</button>
               <Link to="/" target="_blank" className={btn}><ExternalLink className="h-3.5 w-3.5" />عرض الموقع</Link>
-              <button onClick={onLock} className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1.5"><Lock className="h-3.5 w-3.5" />قفل</button>
+              <button onClick={onLock} className="glass-control inline-flex items-center gap-1 rounded-xl px-3 py-1.5"><Lock className="h-3.5 w-3.5" />قفل</button>
             </div>
           </div>
         </div>
@@ -267,8 +267,8 @@ function Panel({ onLock }: { onLock: () => void }) {
           </TabsList>
 
           <TabsContent value="projects" className="mt-6">
-            <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-              <Card title={`المشاريع (${c.projects.length})`} actions={<button onClick={addProject} className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"><Plus className="h-3.5 w-3.5" />مشروع جديد</button>}>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+              <Card title={`المشاريع (${c.projects.length})`} actions={<button onClick={addProject} className="glass-control-primary inline-flex items-center gap-1 rounded-xl px-3 py-1 text-xs font-semibold"><Plus className="h-3.5 w-3.5" />مشروع جديد</button>}>
                 {c.projects.length === 0 && <p className="text-sm text-muted-foreground">لا توجد مشاريع. أضف مشروعك الأول.</p>}
                 <ul className="space-y-1.5">
                   {c.projects.map((x, i) => (
@@ -354,7 +354,7 @@ function Panel({ onLock }: { onLock: () => void }) {
                 <Field label="المهارات (افصل بفاصلة)"><TagsInput value={g.items} onChange={(v) => up((d) => { d.skills[i]!.items = v; return d; })} /></Field>
               </Card>
             ))}
-            <button onClick={() => up((d) => { d.skills.push({ group: { en: "New group", ar: "مجموعة جديدة" }, items: [] }); return d; })} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-2 text-sm"><Plus className="h-4 w-4" />إضافة مجموعة</button>
+            <button onClick={() => up((d) => { d.skills.push({ group: { en: "New group", ar: "مجموعة جديدة" }, items: [] }); return d; })} className="glass-control inline-flex items-center gap-1 rounded-xl px-3 py-2 text-sm"><Plus className="h-4 w-4" />إضافة مجموعة</button>
           </TabsContent>
 
           <TabsContent value="footer" className="mt-6">
@@ -406,7 +406,7 @@ function Panel({ onLock }: { onLock: () => void }) {
                 <button onClick={exportJson} className={btn}><Download className="h-4 w-4" />تصدير نسخة JSON</button>
                 <button onClick={() => fileRef.current?.click()} className={btn}><Upload className="h-4 w-4" />استيراد JSON</button>
                 <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importJson(f); e.target.value = ""; }} />
-                <button onClick={() => { if (confirm("استعادة ضبط المصنع؟ يُنصح بتصدير نسخة أولاً. يمكنك التراجع بعدها في هذه الجلسة.")) { resetContent(); toast("تمت استعادة المحتوى الافتراضي"); } }} className="inline-flex items-center gap-1 rounded-full border border-destructive/50 px-3 py-1.5 text-destructive"><RotateCcw className="h-4 w-4" />ضبط المصنع</button>
+                <button onClick={() => { if (confirm("استعادة ضبط المصنع؟ يُنصح بتصدير نسخة أولاً. يمكنك التراجع بعدها في هذه الجلسة.")) { resetContent(); toast("تمت استعادة المحتوى الافتراضي"); } }} className="glass-control inline-flex items-center gap-1 rounded-xl border-destructive/50 px-3 py-1.5 text-destructive"><RotateCcw className="h-4 w-4" />ضبط المصنع</button>
               </div>
               <p className="text-xs text-muted-foreground">يُحفظ المحتوى في هذا المتصفح. لنقله لجهاز آخر استخدم التصدير والاستيراد. المحتوى الافتراضي يحتوي {defaultContent.projects.length} مشاريع.</p>
             </Card>
@@ -458,7 +458,7 @@ function PinSettings() {
         <Field label="تأكيد كلمة المرور"><input type={show ? "text" : "password"} dir="ltr" className={inp} value={b} onChange={(e) => setB(e.target.value)} /></Field>
       </div>
       <p className="text-xs text-muted-foreground">بعد 5 محاولات خاطئة يتوقف الدخول 30 ثانية، وتتضاعف المدة مع كل تكرار.</p>
-      <button onClick={() => void save()} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">حفظ</button>
+      <button onClick={() => void save()} className="glass-control-primary rounded-xl px-4 py-2 text-sm font-semibold">حفظ</button>
     </Card>
   );
 }
