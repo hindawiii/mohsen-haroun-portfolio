@@ -11,3 +11,10 @@
 - [x] Build a bilingual AI copilot grounded in Mohsen's live portfolio content, with suggested questions, chat, clear, and close controls.
 - [x] Add an animated scroll-to-top button that appears only after 350px and smoothly returns to the top.
 - [x] Verify real AI responses, dock interactions, Arabic/English layouts, and mobile/desktop safe spacing, then commit.
+
+# Phase 3
+
+- [x] Add a lazy-loaded Three.js identity lanyard with Verlet rope physics, drag rotation, flip, portrait and QR contact details.
+- [x] Add static/reduced-motion and limited-device modes with bilingual accessible controls.
+- [x] Connect the card portrait, role, name and professional links to `/admin` content.
+- [x] Test physics and device-mode rules, verify desktop/mobile interaction and AR/EN rendering, then commit.

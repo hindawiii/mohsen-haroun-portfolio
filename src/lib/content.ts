@@ -6,6 +6,7 @@ export type Stat = { value: string; label: L };
 export type SiteContent = {
   profile: { name: L; title: L; bio: L; email: string; github: string; status: L; resumeUrl: string; initials: string };
   media: { avatar: string; heroPortrait: string; aboutPortrait: string };
+  identityCard: { role: L };
   hero: { badge: L; headline: L; sub: L };
   stats: Stat[];
   skills: { group: L; items: string[] }[];
@@ -30,6 +31,7 @@ export const defaultContent: SiteContent = {
     initials: "MH",
   },
   media: { avatar: "", heroPortrait: "", aboutPortrait: "" },
+  identityCard: { role: { en: "AI Engineer", ar: "مهندس ذكاء اصطناعي" } },
   hero: {
     badge: { en: "AI & Full-Stack Engineer", ar: "مهندس ذكاء اصطناعي وويب متكامل" },
     headline: { en: "Engineering intelligent systems for real-world Arabic data.", ar: "أبني أنظمة ذكية تفهم البيانات العربية الواقعية." },
@@ -74,6 +76,7 @@ export function normalize(raw: Partial<SiteContent>): SiteContent {
     ...raw,
     profile: { ...d.profile, ...raw.profile },
     media: { ...d.media, ...raw.media },
+    identityCard: { ...d.identityCard, ...raw.identityCard, role: { ...d.identityCard.role, ...raw.identityCard?.role } },
     hero: { ...d.hero, ...raw.hero },
     footer: { ...d.footer, ...raw.footer },
     theme: { ...d.theme, ...raw.theme },

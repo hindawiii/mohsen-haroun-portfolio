@@ -311,13 +311,14 @@ function Panel({ onLock }: { onLock: () => void }) {
             <Card title="الصور الشخصية">
               <div className="grid gap-5 md:grid-cols-3">
                 <ImageField label="الصورة المصغرة (الشريط العلوي)" aspect="aspect-square" value={c.media.avatar} fallback={portraitSvg(c.profile.initials)} onChange={(v) => up((d) => { d.media.avatar = v; return d; })} />
-                <ImageField label="صورة الواجهة الرئيسية" aspect="aspect-square" value={c.media.heroPortrait} fallback={portraitSvg(c.profile.initials)} onChange={(v) => up((d) => { d.media.heroPortrait = v; return d; })} />
+                <ImageField label="صورة الواجهة وبطاقة الهوية ثلاثية الأبعاد" aspect="aspect-square" value={c.media.heroPortrait} fallback={portraitSvg(c.profile.initials)} onChange={(v) => up((d) => { d.media.heroPortrait = v; return d; })} />
                 <ImageField label="الصورة العمودية (نبذة)" aspect="aspect-[3/4]" value={c.media.aboutPortrait} fallback={portraitSvg(c.profile.initials, "tall")} onChange={(v) => up((d) => { d.media.aboutPortrait = v; return d; })} />
               </div>
             </Card>
             <Card title="البيانات الشخصية">
               <Bi label="الاسم" value={c.profile.name} onChange={(v) => up((d) => { d.profile.name = v; return d; })} />
               <Bi label="المسمى" value={c.profile.title} onChange={(v) => up((d) => { d.profile.title = v; return d; })} />
+              <Bi label="مسمى بطاقة الهوية ثلاثية الأبعاد" value={c.identityCard.role} onChange={(v) => up((d) => { d.identityCard.role = v; return d; })} />
               <Bi label="النبذة" area value={c.profile.bio} onChange={(v) => up((d) => { d.profile.bio = v; return d; })} />
               <Bi label="الحالة" value={c.profile.status} onChange={(v) => up((d) => { d.profile.status = v; return d; })} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

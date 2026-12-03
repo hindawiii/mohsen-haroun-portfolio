@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from "react";
 import { Github, Mail, FileText, Menu, ArrowUpRight, Cpu, Mic, Waves, Brain, Zap, Send } from "lucide-react";
 import { toast } from "sonner";
 import { useContent, type SiteContent } from "@/lib/content";
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/")({
 
 const statusColor: Record<ProjectStatus, string> = { active: "bg-accent", testing: "bg-warning", dev: "bg-primary", live: "bg-accent" };
 const wrap = "mx-auto w-full max-w-6xl px-gutter";
+const IdentityLanyard = lazy(() => import("@/components/lanyard/IdentityLanyard"));
 
 function Index() {
   const c = useContent();
@@ -156,8 +157,12 @@ function Index() {
 
 function Hero({ c }: { c: SiteContent }) {
   const { t } = useLang();
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const portrait = c.media.heroPortrait || portraitSvg(c.profile.initials);
+  const loadingCard = (
+    <div className="mx-auto grid h-[29rem] w-full max-w-[22rem] place-items-center rounded-[2rem] border border-border bg-card/30 p-8">
+      <img src={portrait} alt="" className="h-40 w-40 rounded-2xl border border-primary/30 object-cover opacity-60" />
+    </div>
+  );
   return (
     <section className="relative overflow-hidden">
       <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
@@ -176,23 +181,11 @@ function Hero({ c }: { c: SiteContent }) {
             <a href="#contact" className="glass-control rounded-xl px-5 py-3 text-sm font-semibold hover:border-primary">{t(ui.getInTouch)}</a>
           </div>
         </div>
-        <div
-          className="relative mx-auto w-full max-w-[19rem] sm:max-w-xs lg:max-w-sm"
-          onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 10, y: ((e.clientY - r.top) / r.height - 0.5) * -10 }); }}
-          onMouseLeave={() => setTilt({ x: 0, y: 0 })}
-          style={{ perspective: "900px" }}
-        >
-          <div className="relative aspect-square rounded-[2rem] p-[2px] transition-transform duration-200" style={{ transform: `rotateY(${tilt.x}deg) rotateX(${tilt.y}deg)` }}>
-            <div className="absolute inset-0 overflow-hidden rounded-[2rem]"><div className="bg-conic-accent animate-spin-slow absolute -inset-1/2 opacity-80" /></div>
-            <div className="relative h-full overflow-hidden rounded-[calc(2rem-2px)] bg-card">
-              <img src={portrait} alt={`${t(ui.portraitAlt)} ${t(c.profile.name)}`} className="h-full w-full object-cover" />
-              <div className="glass absolute inset-x-3 bottom-3 flex items-center justify-between rounded-xl px-3 py-2 text-xs">
-                <span className="font-semibold">{t(c.profile.title)}</span>
-                <Cpu className="h-4 w-4 shrink-0 text-primary" />
-              </div>
-            </div>
-          </div>
-          <div className="shadow-glow pointer-events-none absolute -inset-6 -z-10 rounded-full opacity-60 blur-2xl" />
+        <div className="relative min-w-0">
+          <ClientOnly fallback={loadingCard}>
+            <Suspense fallback={loadingCard}><IdentityLanyard /></Suspense>
+          </ClientOnly>
+          <div className="shadow-glow pointer-events-none absolute inset-10 -z-10 rounded-full opacity-50 blur-3xl" />
         </div>
       </div>
       {/* Metrics strip */}

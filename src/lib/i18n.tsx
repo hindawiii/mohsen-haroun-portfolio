@@ -78,4 +78,10 @@ export const ui = {
   copilotDisclaimer: { en: "Answers use the portfolio content and may need verification.", ar: "تعتمد الإجابات على محتوى البورتفوليو وقد تحتاج إلى التحقق." },
   scrollTop: { en: "Scroll to top", ar: "العودة إلى الأعلى" },
   floatingTools: { en: "Floating tools", ar: "الأدوات العائمة" },
+  lanyardHint: { en: "Drag to swing and rotate · tap the card to flip", ar: "اسحب للتأرجح والتدوير · انقر البطاقة لقلبها" },
+  lanyardStaticHint: { en: "Lightweight static mode · use the button to flip", ar: "وضع ثابت وخفيف · استخدم الزر لقلب البطاقة" },
+  lanyardShowBack: { en: "Show QR & contact", ar: "عرض QR والتواصل" },
+  lanyardShowFront: { en: "Show identity", ar: "عرض الهوية" },
+  lanyardQrAlt: { en: "QR code linking to Mohsen's GitHub", ar: "رمز QR يؤدي إلى GitHub محسن" },
+  lanyardLoading: { en: "Loading interactive identity card", ar: "جارٍ تحميل بطاقة الهوية التفاعلية" },
 };

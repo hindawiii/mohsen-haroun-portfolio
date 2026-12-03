@@ -32,3 +32,4 @@ use the editor.
 ## Project rules
 - Site content lives in `src/lib/content.ts` (defaults + localStorage store via useSyncExternalStore); every public text must come from it or `ui` in `src/lib/i18n.tsx` so `/admin` and AR/EN stay in sync.
 - `/admin` is unlisted and gated by a client-side PIN hash in localStorage — it is a convenience lock, not real security, since there is no backend.
+- The hero identity lanyard is lazy-loaded R3F under `src/components/lanyard/`; its Verlet simulation stays pure TypeScript and reduced-motion/limited devices use the static card without loading Three.js.
