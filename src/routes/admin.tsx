@@ -311,8 +311,8 @@ function Panel({ onLock }: { onLock: () => void }) {
             <Card title="الصور الشخصية">
               <div className="grid gap-5 md:grid-cols-3">
                 <ImageField label="الصورة المصغرة (الشريط العلوي)" aspect="aspect-square" value={c.media.avatar} fallback={portraitSvg(c.profile.initials)} onChange={(v) => up((d) => { d.media.avatar = v; return d; })} />
-                <ImageField label="صورة الواجهة وبطاقة الهوية ثلاثية الأبعاد" aspect="aspect-square" value={c.media.heroPortrait} fallback={portraitSvg(c.profile.initials)} onChange={(v) => up((d) => { d.media.heroPortrait = v; return d; })} />
-                <ImageField label="الصورة العمودية (نبذة)" aspect="aspect-[3/4]" value={c.media.aboutPortrait} fallback={portraitSvg(c.profile.initials, "tall")} onChange={(v) => up((d) => { d.media.aboutPortrait = v; return d; })} />
+                <ImageField label="صورة الواجهة وبطاقة الهوية ثلاثية الأبعاد" aspect="aspect-square" value={c.media.heroPortrait} fallback={defaultContent.media.heroPortrait} onChange={(v) => up((d) => { d.media.heroPortrait = v; return d; })} />
+                <ImageField label="الصورة العمودية (نبذة)" aspect="aspect-[3/4]" value={c.media.aboutPortrait} fallback={defaultContent.media.aboutPortrait} onChange={(v) => up((d) => { d.media.aboutPortrait = v; return d; })} />
               </div>
             </Card>
             <Card title="البيانات الشخصية">
@@ -325,6 +325,8 @@ function Panel({ onLock }: { onLock: () => void }) {
                 <Field label="الحروف المختصرة"><input dir="ltr" maxLength={3} className={inp} value={c.profile.initials} onChange={(e) => up((d) => { d.profile.initials = e.target.value; return d; })} /></Field>
                 <Field label="البريد"><input dir="ltr" className={inp} value={c.profile.email} onChange={(e) => up((d) => { d.profile.email = e.target.value; return d; })} /></Field>
                 <Field label="GitHub"><input dir="ltr" className={inp} value={c.profile.github} onChange={(e) => up((d) => { d.profile.github = e.target.value; return d; })} /></Field>
+                <Field label="LinkedIn"><input type="url" dir="ltr" placeholder="https://www.linkedin.com/in/..." className={inp} value={c.profile.linkedin} onChange={(e) => up((d) => { d.profile.linkedin = e.target.value; return d; })} /></Field>
+                <Field label="WhatsApp"><input type="url" dir="ltr" placeholder="https://wa.me/..." className={inp} value={c.profile.whatsapp} onChange={(e) => up((d) => { d.profile.whatsapp = e.target.value; return d; })} /></Field>
                 <Field label="رابط السيرة الذاتية"><input dir="ltr" placeholder="https://..." className={inp} value={c.profile.resumeUrl} onChange={(e) => up((d) => { d.profile.resumeUrl = e.target.value; return d; })} /></Field>
               </div>
             </Card>
@@ -337,7 +339,7 @@ function Panel({ onLock }: { onLock: () => void }) {
               <Bi label="النص الفرعي" area value={c.hero.sub} onChange={(v) => up((d) => { d.hero.sub = v; return d; })} />
               <Field label="شريط التقنيات المتحرك (افصل بفاصلة)"><TagsInput value={c.ticker} onChange={(v) => up((d) => { d.ticker = v; return d; })} /></Field>
             </Card>
-            <Card title="الأرقام والإحصاءات (تظهر في الواجهة وبجانب صورة النبذة)" actions={<button onClick={() => up((d) => { d.stats.push({ value: "1", label: { en: "New metric", ar: "مقياس جديد" } }); return d; })} className="inline-flex items-center gap-1 text-xs text-primary"><Plus className="h-3 w-3" />إضافة</button>}>
+            <Card title="الأرقام والإحصاءات (تظهر في قسم نبذة فقط)" actions={<button onClick={() => up((d) => { d.stats.push({ value: "1", label: { en: "New metric", ar: "مقياس جديد" } }); return d; })} className="inline-flex items-center gap-1 text-xs text-primary"><Plus className="h-3 w-3" />إضافة</button>}>
               {c.stats.map((s, i) => (
                 <div key={i} className="grid gap-3 rounded-lg border border-border p-3 md:grid-cols-[100px_1fr_auto]">
                   <Field label="القيمة"><input dir="ltr" className={inp} value={s.value} onChange={(e) => up((d) => { d.stats[i]!.value = e.target.value; return d; })} /></Field>

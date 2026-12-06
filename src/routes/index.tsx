@@ -1,8 +1,8 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from "react";
-import { Github, Mail, FileText, Menu, ArrowUpRight, Cpu, Mic, Waves, Brain, Zap, Send } from "lucide-react";
+import { Github, Mail, Linkedin, MessageCircle, FileText, Menu, ArrowUpRight, Cpu, Mic, Waves, Brain, Zap, Send } from "lucide-react";
 import { toast } from "sonner";
-import { useContent, type SiteContent } from "@/lib/content";
+import { defaultContent, useContent, type SiteContent } from "@/lib/content";
 import { useLang, ui } from "@/lib/i18n";
 import type { Project, ProjectStatus } from "@/data/projects";
 import { portraitSvg } from "@/lib/placeholders";
@@ -10,6 +10,7 @@ import { coverOf, galleryOf } from "@/lib/projectMedia";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { FloatingDock } from "@/components/FloatingDock";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -50,8 +51,7 @@ function Index() {
           <div className="glass pointer-events-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl py-1.5 ps-1.5 pe-2 sm:flex sm:justify-between">
             <a href="#top" className="flex min-w-0 items-center gap-2.5" aria-label="Home">
               <img src={avatar} alt="" className="h-9 w-9 shrink-0 rounded-full border border-primary/40 object-cover" />
-              <span className="glass-control grid h-7 shrink-0 place-items-center rounded-lg px-2 font-mono text-xs font-bold text-primary" dir="ltr">{c.profile.initials}</span>
-              <span className="hidden truncate text-sm font-semibold md:inline">{t(c.profile.name)}</span>
+              <span className="truncate text-card-body font-semibold">{t(c.profile.name)}</span>
             </a>
             <nav className="hidden items-center gap-1 text-sm text-muted-foreground lg:flex">
               {nav.map(([id, l]) => <a key={id} href={`#${id}`} className="rounded-lg px-3 py-1.5 transition-colors hover:bg-foreground/5 hover:text-foreground">{t(l)}</a>)}
@@ -157,47 +157,51 @@ function Index() {
 
 function Hero({ c }: { c: SiteContent }) {
   const { t } = useLang();
-  const portrait = c.media.heroPortrait || portraitSvg(c.profile.initials);
+  const portrait = c.media.heroPortrait || defaultContent.media.heroPortrait;
+  const socials = [
+    { label: "GitHub", href: c.profile.github, icon: Github },
+    { label: t(ui.linkedin), href: c.profile.linkedin, icon: Linkedin },
+    { label: t(ui.whatsapp), href: c.profile.whatsapp, icon: MessageCircle },
+    { label: t(ui.email), href: `mailto:${c.profile.email}`, icon: Mail },
+  ];
   const loadingCard = (
-    <div className="mx-auto grid h-[29rem] w-full max-w-[22rem] place-items-center rounded-[2rem] border border-border bg-card/30 p-8">
+    <div className="mx-auto grid h-[25rem] w-full max-w-[22rem] place-items-center sm:h-[28rem]">
       <img src={portrait} alt="" className="h-40 w-40 rounded-2xl border border-primary/30 object-cover opacity-60" />
     </div>
   );
   return (
-    <section className="relative overflow-hidden">
+    <section data-hero className="relative overflow-hidden">
       <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-      <div className={`${wrap} relative grid items-center gap-fluid-lg pb-[var(--space-4)] pt-[calc(var(--space-5)+4rem)] lg:grid-cols-[1.35fr_1fr]`}>
-        <div className="min-w-0">
-          <span className="glass inline-flex max-w-full items-center gap-2 rounded-xl px-3 py-1 text-card-meta text-muted-foreground">
-            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75" /><span className="relative h-2 w-2 rounded-full bg-accent" /></span>
-            {t(c.profile.status)} · {t(c.hero.badge)}
-          </span>
-          <h1 className="font-display text-display mt-[var(--space-2)] font-bold">
-            <span className="text-gradient">{t(c.profile.name)}</span><br />{t(c.hero.headline)}
-          </h1>
-          <p className="text-lead mt-[var(--space-2)] max-w-2xl text-muted-foreground">{t(c.hero.sub)}</p>
-          <div className="mt-[var(--space-3)] flex flex-wrap gap-3">
-            <a href="#projects" className="glass-control-primary rounded-xl px-5 py-3 text-sm font-semibold">{t(ui.viewProjects)}</a>
-            <a href="#contact" className="glass-control rounded-xl px-5 py-3 text-sm font-semibold hover:border-primary">{t(ui.getInTouch)}</a>
-          </div>
-        </div>
-        <div className="relative min-w-0">
+      <div className={`${wrap} relative flex flex-col items-center pb-[var(--space-3)] pt-[calc(env(safe-area-inset-top)+3rem)]`}>
+        <div className="relative w-full min-w-0">
           <ClientOnly fallback={loadingCard}>
             <Suspense fallback={loadingCard}><IdentityLanyard /></Suspense>
           </ClientOnly>
-          <div className="shadow-glow pointer-events-none absolute inset-10 -z-10 rounded-full opacity-50 blur-3xl" />
         </div>
-      </div>
-      {/* Metrics strip */}
-      <div className={`${wrap} relative pb-[var(--space-4)]`}>
-        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-fluid lg:grid-cols-4">
-          {c.stats.map((s, i) => (
-            <div key={i} className="min-w-0 rounded-xl border border-border bg-card/70 p-[var(--space-2)]">
-              <div className="font-display text-h2 font-bold text-gradient" dir="ltr">{s.value}</div>
-              <div className="mt-1 text-card-meta break-words text-muted-foreground">{t(s.label)}</div>
-              <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted"><div className="bg-gradient-accent h-full" style={{ width: `${55 + ((i * 17) % 40)}%` }} /></div>
+        <div className="mt-3 flex w-full min-w-0 max-w-3xl flex-col items-center text-center">
+          <span className="glass inline-flex max-w-full items-center gap-2 rounded-xl px-3 py-1 text-card-meta text-muted-foreground">
+            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75" /><span className="relative h-2 w-2 rounded-full bg-accent" /></span>
+            {t(c.profile.status)}
+          </span>
+          <h1 className="font-display mt-[var(--space-2)] break-words text-h2 font-bold">
+            <span className="text-gradient">{t(c.profile.name)}</span>
+          </h1>
+          <p className="mt-2 text-h3 font-semibold text-primary">{t(c.profile.title)}</p>
+          <p className="text-lead mt-[var(--space-2)] max-w-2xl text-muted-foreground">{t(c.hero.headline)} {t(c.hero.sub)}</p>
+          <div className="mt-[var(--space-2)] flex flex-wrap justify-center gap-3">
+            <Button asChild variant="glassPrimary" className="h-auto min-h-11 rounded-xl px-5 py-3"><a href="#projects">{t(ui.viewProjects)}</a></Button>
+            <Button asChild variant="glass" className="h-auto min-h-11 rounded-xl px-5 py-3"><a href="#contact">{t(ui.getInTouch)}</a></Button>
+          </div>
+          <div className="mt-[var(--space-2)] flex flex-wrap items-center justify-center gap-3">
+            <span className="font-mono text-card-meta text-muted-foreground">{t(ui.findMe)}</span>
+            <div className="flex gap-2" dir="ltr">
+              {socials.map(({ label, href, icon: Icon }) => href && /^(https?:\/\/|mailto:)/i.test(href) ? (
+                <Button key={label} asChild variant="glass" size="icon" className="h-11 w-11 rounded-xl"><a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label}><Icon /></a></Button>
+              ) : (
+                <span key={label} title={`${label} · ${t(ui.linkUnavailable)}`}><Button variant="glass" size="icon" disabled aria-label={`${label} · ${t(ui.linkUnavailable)}`} className="h-11 w-11 rounded-xl"><Icon /></Button></span>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       </div>
       <div className="relative overflow-hidden border-y border-border/60 bg-card/40 py-3" dir="ltr">
@@ -211,9 +215,7 @@ function Hero({ c }: { c: SiteContent }) {
 
 function About({ c }: { c: SiteContent }) {
   const { t } = useLang();
-  const portrait = c.media.aboutPortrait || portraitSvg(c.profile.initials, "tall");
-  const badges = c.stats.slice(0, 3);
-  const pos = ["start-1 top-4 sm:-start-3 sm:top-6", "end-1 top-1/2 sm:-end-3", "start-4 -bottom-4 sm:start-6"];
+  const portrait = c.media.aboutPortrait || defaultContent.media.aboutPortrait;
   return (
     <section id="about" className="scroll-mt-24 border-y border-border/60 bg-card/30">
       <div className={`${wrap} grid items-center gap-fluid-lg py-section md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
@@ -221,17 +223,14 @@ function About({ c }: { c: SiteContent }) {
           <div className="overflow-hidden rounded-[1.75rem] border border-border bg-card shadow-glow">
             <img src={portrait} alt={`${t(ui.portraitAlt)} ${t(c.profile.name)}`} className="aspect-[3/4] w-full object-cover" />
           </div>
-          {badges.map((b, i) => (
-            <div key={i} className={`glass animate-float absolute ${pos[i]} rounded-xl px-3 py-2`} style={{ animationDelay: `${i * 0.8}s` }}>
-              <div className="font-display text-lg font-bold text-primary" dir="ltr">{b.value}</div>
-              <div className="max-w-[8rem] text-card-meta break-words text-muted-foreground">{t(b.label)}</div>
-            </div>
-          ))}
         </div>
         <div className="min-w-0">
           <SectionTitle k="04" title={t(ui.about)} />
           <h3 className="mt-[var(--space-2)] text-h3 break-words font-bold">{t(c.profile.name)} <span className="text-muted-foreground">— {t(c.profile.title)}</span></h3>
           <p className="text-lead mt-3 text-muted-foreground">{t(c.profile.bio)}</p>
+          <div className="mt-fluid grid grid-cols-2 gap-fluid">
+            {c.stats.map((s, i) => <div key={i} className="min-w-0 rounded-xl border border-border bg-card p-[var(--space-2)]"><div className="font-display text-h3 font-bold text-primary" dir="ltr">{s.value}</div><p className="mt-1 break-words text-card-meta text-muted-foreground">{t(s.label)}</p></div>)}
+          </div>
         </div>
       </div>
     </section>

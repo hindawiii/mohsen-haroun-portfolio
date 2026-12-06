@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import type { SiteContent } from "@/lib/content";
+import { defaultContent, type SiteContent } from "@/lib/content";
 import type { Lang } from "@/lib/i18n";
 import { portraitSvg } from "@/lib/placeholders";
 import { advanceRope, createRope, LANYARD_PHYSICS, ropeEnd, type Vec2 } from "./lanyardPhysics";
 import { buildCardTextures, disposeCardTextures } from "./cardTexture";
+import { lanyardDpr } from "./lanyardMode";
 
 type Textures = Awaited<ReturnType<typeof buildCardTextures>>;
 
@@ -26,7 +27,8 @@ function colorFromToken(name: string, fallback: string) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return new THREE.Color(fallback);
   ctx.fillStyle = value;
   ctx.fillRect(0, 0, 1, 1);
   const pixel = ctx.getImageData(0, 0, 1, 1).data;
@@ -36,7 +38,7 @@ function colorFromToken(name: string, fallback: string) {
 function useCardTextures(c: SiteContent, lang: Lang) {
   const [textures, setTextures] = useState<Textures | null>(null);
   const current = useRef<Textures | null>(null);
-  const portrait = c.media.heroPortrait || portraitSvg(c.profile.initials);
+  const portrait = c.media.heroPortrait || defaultContent.media.heroPortrait;
   const fallback = portraitSvg(c.profile.initials);
   useEffect(() => {
     let active = true;
@@ -90,11 +92,12 @@ function LanyardWorld({ c, lang, flipped, onFlip, onReady }: { c: SiteContent; l
     const delta = Math.min(frameDelta, LANYARD_PHYSICS.maxFrameDelta);
     advanceRope(rope, delta, dragTarget.current);
     const points = rope.points;
-    const end = points[points.length - 1]!;
-    const beforeEnd = points[points.length - 2]!;
+    const end = points[points.length - 1];
+    const beforeEnd = points[points.length - 2];
+    if (!end || !beforeEnd) return;
     if (cardGroup.current) {
       cardGroup.current.position.set(end.x, end.y, 0);
-      cardGroup.current.rotation.z = Math.atan2(end.x - beforeEnd.x, -(end.y - beforeEnd.y)) * 0.55;
+      cardGroup.current.rotation.z = THREE.MathUtils.clamp(Math.atan2(end.x - beforeEnd.x, -(end.y - beforeEnd.y)) * 0.55, -0.35, 0.35);
     }
     if (visualGroup.current) {
       if (!drag.current) {
@@ -106,8 +109,9 @@ function LanyardWorld({ c, lang, flipped, onFlip, onReady }: { c: SiteContent; l
     }
     if (ropeMesh.current) {
       for (let i = 0; i < points.length - 1; i += 1) {
-        const a = points[i]!;
-        const b = points[i + 1]!;
+        const a = points[i];
+        const b = points[i + 1];
+        if (!a || !b) continue;
         helpers.midpoint.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
         helpers.direction.set(b.x - a.x, b.y - a.y, 0);
         const length = helpers.direction.length();
@@ -161,7 +165,7 @@ function LanyardWorld({ c, lang, flipped, onFlip, onReady }: { c: SiteContent; l
     const dy = event.nativeEvent.clientY - active.clientY;
     if (Math.hypot(dx, dy) > 5) active.moved = true;
     dragTarget.current = {
-      x: active.end.x + world.x - active.world.x,
+      x: THREE.MathUtils.clamp(active.end.x + world.x - active.world.x, -0.45, 0.45),
       y: active.end.y + world.y - active.world.y,
     };
     dragRotation.current.x = THREE.MathUtils.clamp(active.rotationX + dy * 0.006, -0.55, 0.55);
@@ -239,13 +243,33 @@ function LanyardWorld({ c, lang, flipped, onFlip, onReady }: { c: SiteContent; l
 
 export default function LanyardScene({ c, lang, flipped, onFlip, children }: { c: SiteContent; lang: Lang; flipped: boolean; onFlip: () => void; children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(true);
+  const [dpr, setDpr] = useState(1);
+  useEffect(() => {
+    const hints = navigator as Navigator & { deviceMemory?: number };
+    setDpr(lanyardDpr({ ...(hints.deviceMemory !== undefined ? { deviceMemory: hints.deviceMemory } : {}), hardwareConcurrency: navigator.hardwareConcurrency }, window.matchMedia("(pointer: coarse)").matches));
+    const element = container.current;
+    if (!element) return;
+    let intersecting = true;
+    const update = () => setActive(intersecting && document.visibilityState !== "hidden");
+    const observer = new IntersectionObserver(([entry]) => {
+      intersecting = entry?.isIntersecting === true;
+      update();
+    });
+    observer.observe(element);
+    document.addEventListener("visibilitychange", update);
+    update();
+    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", update); };
+  }, []);
   return (
-    <div data-scene-ready={ready ? "true" : undefined} data-lanyard-mode="interactive" className="relative mx-auto w-full max-w-[22rem]">
+    <div ref={container} data-scene-ready={ready ? "true" : undefined} data-lanyard-mode="interactive" data-frame-loop={active ? "always" : "never"} data-dpr={dpr} data-flipped={flipped} className="relative mx-auto w-full max-w-[22rem]">
       <div className="h-[25rem] w-full sm:h-[28rem]" style={{ touchAction: "none" }} role="group" aria-label={lang === "ar" ? "بطاقة هوية تفاعلية ثلاثية الأبعاد" : "Interactive 3D identity card"}>
         <Canvas
-          dpr={[1, 1.5]}
-          camera={{ position: [0, 0, 8.4], fov: 38, near: 0.1, far: 50 }}
-          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          dpr={dpr}
+          frameloop={active ? "always" : "never"}
+          camera={{ position: [0, -0.1, 8.4], fov: 38, near: 0.1, far: 50 }}
+          gl={{ antialias: false, alpha: true, powerPreference: "default" }}
           onCreated={({ gl }) => { gl.setClearColor(0x000000, 0); gl.domElement.style.cursor = "grab"; }}
           onPointerMissed={() => { document.body.style.cursor = ""; }}
         >

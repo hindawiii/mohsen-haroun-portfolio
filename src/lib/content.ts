@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { defaultProjects, type L, type Project } from "@/data/projects";
 import { defaultTheme, type ThemeSettings } from "@/lib/theme";
+import portraitAsset from "@/assets/mohsen-portrait.webp.asset.json";
 
 export type Stat = { value: string; label: L };
 export type SiteContent = {
-  profile: { name: L; title: L; bio: L; email: string; github: string; status: L; resumeUrl: string; initials: string };
+  profile: { name: L; title: L; bio: L; email: string; github: string; linkedin: string; whatsapp: string; status: L; resumeUrl: string; initials: string };
   media: { avatar: string; heroPortrait: string; aboutPortrait: string };
   identityCard: { role: L };
   hero: { badge: L; headline: L; sub: L };
@@ -26,11 +27,13 @@ export const defaultContent: SiteContent = {
     },
     email: "mohsentiben@gmail.com",
     github: "https://github.com/hindawiii",
+    linkedin: "",
+    whatsapp: "",
     status: { en: "Open to collaborations", ar: "متاح للتعاون" },
     resumeUrl: "",
     initials: "MH",
   },
-  media: { avatar: "", heroPortrait: "", aboutPortrait: "" },
+  media: { avatar: "", heroPortrait: portraitAsset.url, aboutPortrait: portraitAsset.url },
   identityCard: { role: { en: "AI Engineer", ar: "مهندس ذكاء اصطناعي" } },
   hero: {
     badge: { en: "AI & Full-Stack Engineer", ar: "مهندس ذكاء اصطناعي وويب متكامل" },

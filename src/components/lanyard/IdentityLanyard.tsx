@@ -1,10 +1,10 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { Github, Mail, Rotate3D } from "lucide-react";
-import { useContent } from "@/lib/content";
+import { defaultContent, useContent } from "@/lib/content";
 import { useLang, ui } from "@/lib/i18n";
-import { portraitSvg } from "@/lib/placeholders";
 import { shouldUseStaticLanyard, type LanyardCapabilities } from "./lanyardMode";
+import { Button } from "@/components/ui/button";
 
 const LanyardScene = lazy(() => import("./LanyardScene"));
 
@@ -48,7 +48,7 @@ function StaticIdentityCard({ reducedMotion }: { reducedMotion: boolean }) {
   const c = useContent();
   const { lang, t } = useLang();
   const [flipped, setFlipped] = useState(false);
-  const portrait = c.media.heroPortrait || portraitSvg(c.profile.initials);
+  const portrait = c.media.heroPortrait || defaultContent.media.heroPortrait;
   const qr = useQrCode(c.profile.github);
   return (
     <div data-scene-ready="static" className="relative mx-auto w-full max-w-[22rem]">
@@ -75,24 +75,18 @@ function StaticIdentityCard({ reducedMotion }: { reducedMotion: boolean }) {
           </div>
         </div>
       </div>
-      <LanyardControls flipped={flipped} onFlip={() => setFlipped((value) => !value)} staticMode />
+      <LanyardControls flipped={flipped} onFlip={() => setFlipped((value) => !value)} />
     </div>
   );
 }
 
-function LanyardControls({ flipped, onFlip, staticMode = false }: { flipped: boolean; onFlip: () => void; staticMode?: boolean }) {
-  const c = useContent();
+function LanyardControls({ flipped, onFlip }: { flipped: boolean; onFlip: () => void }) {
   const { t } = useLang();
   return (
-    <div className="relative z-10 -mt-2 pe-12 text-center sm:pe-0">
-      <p className="text-card-meta text-muted-foreground">{t(staticMode ? ui.lanyardStaticHint : ui.lanyardHint)}</p>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-        <button type="button" onClick={onFlip} className="glass-control-primary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-card-body font-semibold" aria-label={t(flipped ? ui.lanyardShowFront : ui.lanyardShowBack)}>
-          <Rotate3D className="h-4 w-4" />{t(flipped ? ui.lanyardShowFront : ui.lanyardShowBack)}
-        </button>
-        <a href={c.profile.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="glass-control grid min-h-11 min-w-11 place-items-center rounded-xl hover:border-primary"><Github className="h-4 w-4" /></a>
-        <a href={`mailto:${c.profile.email}`} aria-label={t(ui.email)} className="glass-control grid min-h-11 min-w-11 place-items-center rounded-xl hover:border-primary"><Mail className="h-4 w-4" /></a>
-      </div>
+    <div className="absolute bottom-1 end-0 z-10">
+      <Button type="button" variant="glass" size="icon" onClick={onFlip} className="h-11 w-11 rounded-xl" title={t(flipped ? ui.lanyardShowFront : ui.lanyardShowBack)} aria-label={t(flipped ? ui.lanyardShowFront : ui.lanyardShowBack)}>
+        <Rotate3D />
+      </Button>
     </div>
   );
 }

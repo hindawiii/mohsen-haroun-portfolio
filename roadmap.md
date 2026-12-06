@@ -18,3 +18,10 @@
 - [x] Add static/reduced-motion and limited-device modes with bilingual accessible controls.
 - [x] Connect the card portrait, role, name and professional links to `/admin` content.
 - [x] Test physics and device-mode rules, verify desktop/mobile interaction and AR/EN rendering, then commit.
+
+# Phase 3 corrections
+
+- [x] Restore mobile animation with reduced DPR and offscreen frame-loop suspension; update tests.
+- [x] Center the suspended card above the hero copy and editable social links; remove duplicate header monogram and hero metrics.
+- [x] Crop the supplied portrait watermark and use it for the card and About, preserving admin replacement.
+- [x] Verify mobile/desktop, AR/EN, drag/flip, static preferences and admin changes, then commit.
