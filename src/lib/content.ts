@@ -28,7 +28,7 @@ export const defaultContent: SiteContent = {
     email: "mohsentiben@gmail.com",
     github: "https://github.com/hindawiii",
     linkedin: "",
-    whatsapp: "",
+    whatsapp: "https://wa.me/249900713251",
     status: { en: "Open to collaborations", ar: "متاح للتعاون" },
     resumeUrl: "",
     initials: "MH",
@@ -77,7 +77,8 @@ export function normalize(raw: Partial<SiteContent>): SiteContent {
   return {
     ...d,
     ...raw,
-    profile: { ...d.profile, ...raw.profile },
+    // Older saves stored an empty WhatsApp link before the real number existed.
+    profile: { ...d.profile, ...raw.profile, whatsapp: raw.profile?.whatsapp || d.profile.whatsapp },
     media: { ...d.media, ...raw.media },
     identityCard: { ...d.identityCard, ...raw.identityCard, role: { ...d.identityCard.role, ...raw.identityCard?.role } },
     hero: { ...d.hero, ...raw.hero },

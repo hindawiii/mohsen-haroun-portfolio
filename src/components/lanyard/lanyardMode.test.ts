@@ -23,7 +23,7 @@ describe("lanyard static mode", () => {
 });
 
 describe("lanyard rendering budget", () => {
-  it("caps phone DPR at 1", () => expect(lanyardDpr({}, true)).toBe(1));
-  it("caps limited hardware DPR at 1", () => expect(lanyardDpr({ deviceMemory: 4, hardwareConcurrency: 4 }, false)).toBe(1));
-  it("caps desktop DPR at 1.5", () => expect(lanyardDpr({ deviceMemory: 8, hardwareConcurrency: 8 }, false)).toBe(1.5));
+  it("renders a 3x phone at DPR 2 for sharp text", () => expect(lanyardDpr({ deviceMemory: 8, hardwareConcurrency: 8 }, 3)).toBe(2));
+  it("caps limited hardware at 1.5", () => expect(lanyardDpr({ deviceMemory: 4, hardwareConcurrency: 4 }, 3)).toBe(1.5));
+  it("never exceeds the screen density", () => expect(lanyardDpr({}, 1)).toBe(1));
 });

@@ -11,8 +11,8 @@ export function shouldUseStaticLanyard(c: LanyardCapabilities): boolean {
   return c.reducedMotion || c.saveData || !c.webgl;
 }
 
-/** Lower render resolution on phones and limited hardware without removing interaction. */
-export function lanyardDpr(c: Pick<LanyardCapabilities, "deviceMemory" | "hardwareConcurrency">, coarsePointer: boolean): number {
-  return coarsePointer || (c.deviceMemory !== undefined && c.deviceMemory <= 4) ||
-    (c.hardwareConcurrency !== undefined && c.hardwareConcurrency <= 4) ? 1 : 1.5;
+/** Match the screen's pixel density for sharp card text, capped at 2 (1.5 on limited hardware). */
+export function lanyardDpr(c: Pick<LanyardCapabilities, "deviceMemory" | "hardwareConcurrency">, devicePixelRatio: number): number {
+  const limited = (c.deviceMemory !== undefined && c.deviceMemory <= 4) || (c.hardwareConcurrency !== undefined && c.hardwareConcurrency <= 4);
+  return Math.max(1, Math.min(devicePixelRatio, limited ? 1.5 : 2));
 }

@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { askCopilot } from "@/lib/copilot.functions";
 import { useContent, type SiteContent } from "@/lib/content";
 import { useLang, ui } from "@/lib/i18n";
-import { shouldShowScrollTop } from "@/lib/scroll";
+import { SCROLL_TOP_DELAY_MS, shouldShowScrollTop } from "@/lib/scroll";
 import { portraitSvg } from "@/lib/placeholders";
 import { cn } from "@/lib/utils";
 import type { L, ProjectStatus } from "@/data/projects";
@@ -48,10 +48,19 @@ function ScrollToTop() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const update = () => setVisible(shouldShowScrollTop(window.scrollY));
+    let footerVisible = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const update = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setVisible(shouldShowScrollTop(window.scrollY, window.innerHeight, footerVisible)), SCROLL_TOP_DELAY_MS);
+    };
+    const footer = document.querySelector("[data-site-footer]");
+    const io = footer ? new IntersectionObserver(([entry]) => { footerVisible = entry?.isIntersecting === true; update(); }) : null;
+    if (footer) io?.observe(footer);
     update();
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => { clearTimeout(timer); io?.disconnect(); window.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
   }, []);
 
   return (
@@ -60,10 +69,10 @@ function ScrollToTop() {
         type="button"
         tabIndex={visible ? 0 : -1}
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className="glass-control grid h-12 w-12 place-items-center rounded-2xl text-muted-foreground transition-all duration-300 hover:-translate-y-1 hover:border-primary/60 hover:text-primary active:scale-95"
+        className="glass-control grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-all duration-300 before:absolute before:-inset-1 before:content-[''] relative hover:-translate-y-0.5 hover:border-primary/60 hover:text-primary active:scale-95"
         aria-label={t(ui.scrollTop)}
       >
-        <ArrowUp className="h-5 w-5" />
+        <ArrowUp className="h-4 w-4" />
       </button>
     </div>
   );
@@ -154,8 +163,8 @@ function Copilot() {
         <div className="flex items-center gap-3 border-b border-border/70 p-3">
           <img src={c.media.avatar || c.media.heroPortrait || portraitSvg(c.profile.initials)} alt="" className="h-11 w-11 shrink-0 rounded-xl border border-primary/30 object-cover" />
           <div className="min-w-0 flex-1">
-            <h2 id="copilot-title" className="truncate text-sm font-semibold">{t(ui.copilot)}</h2>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <h2 id="copilot-title" className="truncate text-small font-semibold">{t(ui.copilot)}</h2>
+            <p className="mt-1 flex items-center gap-1.5 text-micro text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-md bg-accent" />{t(ui.copilotOnline)}
             </p>
           </div>
@@ -169,7 +178,7 @@ function Copilot() {
 
         <p id="copilot-description" className="sr-only">{t(ui.copilotDescription)}</p>
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-3" aria-live="polite">
-          <div className="max-w-[92%] rounded-2xl rounded-ss-md border border-border bg-muted/50 p-3 text-sm leading-6 text-muted-foreground">
+          <div className="max-w-[92%] rounded-2xl rounded-ss-md border border-border bg-muted/50 p-3 text-small leading-6 text-muted-foreground">
             {t(ui.copilotWelcome)}
           </div>
           <div className="mt-3 space-y-3">
@@ -178,7 +187,7 @@ function Copilot() {
                 key={`${message.role}-${index}`}
                 dir="auto"
                 className={cn(
-                  "max-w-[92%] whitespace-pre-wrap break-words rounded-2xl p-3 text-sm leading-6",
+                  "max-w-[92%] whitespace-pre-wrap break-words rounded-2xl p-3 text-small leading-6",
                   message.role === "user"
                     ? "ms-auto rounded-se-md border border-primary/25 bg-primary/15"
                     : "rounded-ss-md border border-border bg-muted/50 text-muted-foreground",
@@ -188,17 +197,17 @@ function Copilot() {
               </div>
             ))}
             {sending && (
-              <div className="flex w-fit items-center gap-2 rounded-2xl rounded-ss-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+              <div className="flex w-fit items-center gap-2 rounded-2xl rounded-ss-md border border-border bg-muted/50 p-3 text-small text-muted-foreground">
                 <LoaderCircle className="h-4 w-4 animate-spin text-primary" />{t(ui.copilotThinking)}
               </div>
             )}
           </div>
           {messages.length === 0 && !sending && (
             <div className="mt-4">
-              <p className="mb-2 text-xs font-medium text-muted-foreground">{t(ui.copilotSuggested)}</p>
+              <p className="mb-2 text-micro font-medium text-muted-foreground">{t(ui.copilotSuggested)}</p>
               <div className="grid gap-2">
                 {suggestions.map((question) => (
-                  <button key={question.en} type="button" onClick={() => void send(t(question))} className="glass-control rounded-xl px-3 py-2.5 text-start text-xs leading-5 transition-colors hover:border-primary/50 hover:text-primary">
+                  <button key={question.en} type="button" onClick={() => void send(t(question))} className="glass-control rounded-xl px-3 py-2.5 text-start text-micro leading-5 transition-colors hover:border-primary/50 hover:text-primary">
                     {t(question)}
                   </button>
                 ))}
@@ -208,7 +217,7 @@ function Copilot() {
         </div>
 
         <form onSubmit={(event) => { event.preventDefault(); void send(draft); }} className="border-t border-border/70 p-3">
-          {error && <p role="alert" className="mb-2 text-xs leading-5 text-destructive">{error}</p>}
+          {error && <p role="alert" className="mb-2 text-micro leading-5 text-destructive">{error}</p>}
           <div className="flex items-end gap-2">
             <textarea
               ref={inputRef}
@@ -225,13 +234,13 @@ function Copilot() {
               }}
               placeholder={t(ui.copilotPlaceholder)}
               aria-label={t(ui.copilotPlaceholder)}
-              className="max-h-24 min-h-12 flex-1 resize-none rounded-xl border border-input bg-card/70 px-3 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary disabled:opacity-60"
+              className="max-h-24 min-h-12 flex-1 resize-none rounded-xl border border-input bg-card/70 px-3 py-3 text-small outline-none transition-colors placeholder:text-muted-foreground focus:border-primary disabled:opacity-60"
             />
             <button type="submit" disabled={sending || !draft.trim()} className="glass-control-primary grid h-12 w-12 shrink-0 place-items-center rounded-xl disabled:opacity-40" aria-label={t(ui.copilotSend)}>
               {sending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 rtl:-scale-x-100" />}
             </button>
           </div>
-          <p className="mt-2 text-[11px] leading-4 text-muted-foreground">{t(ui.copilotDisclaimer)}</p>
+          <p className="mt-2 text-micro leading-4 text-muted-foreground">{t(ui.copilotDisclaimer)}</p>
         </form>
       </PopoverContent>
     </Popover>

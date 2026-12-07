@@ -5,6 +5,8 @@ import type { SiteContent } from "@/lib/content";
 
 const WIDTH = 720;
 const HEIGHT = 1020;
+/** Supersample card art so text stays crisp on high-DPR phones. */
+const SCALE = 2;
 
 function roundedPath(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
   const r = Math.min(radius, width / 2, height / 2);
@@ -59,9 +61,11 @@ function fittedFont(ctx: CanvasRenderingContext2D, text: string, maxWidth: numbe
 
 function baseCanvas(primary: string, card: string, border: string) {
   const canvas = document.createElement("canvas");
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  canvas.width = WIDTH * SCALE;
+  canvas.height = HEIGHT * SCALE;
   const ctx = canvas.getContext("2d")!;
+  ctx.scale(SCALE, SCALE);
+  ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   roundedPath(ctx, 8, 8, WIDTH - 16, HEIGHT - 16, 54);
   ctx.fillStyle = card;
@@ -170,7 +174,7 @@ export async function buildCardTextures(c: SiteContent, lang: Lang, portraitSour
   b.font = `600 24px ${fontFamily}`;
   b.textAlign = "center";
   b.fillText("CONTACT / SCAN TO CONNECT", WIDTH / 2, 86);
-  const qr = await QRCode.toCanvas(c.profile.github, { width: 310, margin: 2, errorCorrectionLevel: "M" });
+  const qr = await QRCode.toCanvas(c.profile.github, { width: 620, margin: 2, errorCorrectionLevel: "M" });
   roundedPath(b, 181, 130, 358, 358, 32);
   b.fillStyle = "#ffffff";
   b.fill();
@@ -202,7 +206,9 @@ export async function buildCardTextures(c: SiteContent, lang: Lang, portraitSour
   const toTexture = (canvas: HTMLCanvasElement) => {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
+    texture.anisotropy = 8;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
     texture.needsUpdate = true;
     return texture;
   };
@@ -212,4 +218,33 @@ export async function buildCardTextures(c: SiteContent, lang: Lang, portraitSour
 export function disposeCardTextures(textures: { front: THREE.CanvasTexture; back: THREE.CanvasTexture }) {
   textures.front.dispose();
   textures.back.dispose();
+}
+
+/** Repeating strap texture carrying the owner's name. */
+export function buildBandTexture(c: SiteContent, lang: Lang) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  const primary = token("--primary", c.theme.primary);
+  const bg = token("--card", "#141b2a");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1024, 128);
+  ctx.fillStyle = primary;
+  ctx.fillRect(0, 0, 1024, 8);
+  ctx.fillRect(0, 120, 1024, 8);
+  ctx.font = `700 54px ${token(lang === "ar" ? "--app-font-ar" : "--app-display", "sans-serif")}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.direction = lang === "ar" ? "rtl" : "ltr";
+  ctx.fillText(c.profile.name[lang] || c.profile.name.en, 300, 66);
+  ctx.fillStyle = token("--accent", c.theme.accent);
+  ctx.font = `600 34px ${token("--font-mono", "monospace")}`;
+  ctx.direction = "ltr";
+  ctx.fillText("◆ AI ENGINEER ◆", 780, 66);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
 }

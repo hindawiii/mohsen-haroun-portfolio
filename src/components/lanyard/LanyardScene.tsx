@@ -1,27 +1,27 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
-import { Environment, Lightformer, RoundedBox } from "@react-three/drei";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Canvas, extend, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Environment, Html, Lightformer, RoundedBox } from "@react-three/drei";
+import { BallCollider, CuboidCollider, Physics, RigidBody, useRopeJoint, useSphericalJoint, type RapierRigidBody } from "@react-three/rapier";
+import { MeshLineGeometry, MeshLineMaterial } from "meshline";
+import { Rotate3D } from "lucide-react";
 import * as THREE from "three";
 import { defaultContent, type SiteContent } from "@/lib/content";
 import type { Lang } from "@/lib/i18n";
 import { portraitSvg } from "@/lib/placeholders";
-import { advanceRope, createRope, LANYARD_PHYSICS, ropeEnd, type Vec2 } from "./lanyardPhysics";
-import { buildCardTextures, disposeCardTextures } from "./cardTexture";
+import { buildBandTexture, buildCardTextures, disposeCardTextures } from "./cardTexture";
 import { lanyardDpr } from "./lanyardMode";
 
-type Textures = Awaited<ReturnType<typeof buildCardTextures>>;
+extend({ MeshLineGeometry, MeshLineMaterial });
 
-type DragState = {
-  pointerId: number;
-  clientX: number;
-  clientY: number;
-  startedAt: number;
-  moved: boolean;
-  world: Vec2;
-  end: Vec2;
-  rotationX: number;
-  rotationY: number;
-};
+type Textures = Awaited<ReturnType<typeof buildCardTextures>>;
+/** Hero geometry measured in CSS pixels, converted to world units inside the scene. */
+type Layout = { width: number; height: number; slotX: number; slotTop: number; ppu: number };
+
+const CAMERA_Z = 13;
+const CARD_W = 1.6;
+const CARD_H = 2.25;
+const CLIP_Y = CARD_H / 2 + 0.16;
 
 function colorFromToken(name: string, fallback: string) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
@@ -51,232 +51,270 @@ function useCardTextures(c: SiteContent, lang: Lang) {
     }).catch(() => { if (active) setTextures(null); });
     return () => { active = false; };
   }, [c, lang, portrait, fallback]);
-  useEffect(() => () => {
-    if (current.current) disposeCardTextures(current.current);
-  }, []);
+  useEffect(() => () => { if (current.current) disposeCardTextures(current.current); }, []);
   return textures;
 }
 
-function LanyardWorld({ c, lang, flipped, onFlip, onReady }: { c: SiteContent; lang: Lang; flipped: boolean; onFlip: () => void; onReady: () => void }) {
+/** Keeps world units at a fixed pixel size so the card is the same size on every screen. */
+function CameraFit({ layout }: { layout: Layout }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  useEffect(() => {
+    const visible = layout.height / layout.ppu;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(visible / 2 / CAMERA_Z));
+    camera.updateProjectionMatrix();
+  }, [camera, layout]);
+  return null;
+}
+
+type BandProps = {
+  c: SiteContent; lang: Lang; layout: Layout; flipped: boolean; flipLabel: string;
+  onFlip: () => void; onReady: () => void; dragging: React.MutableRefObject<boolean>;
+};
+
+function Band({ c, lang, layout, flipped, flipLabel, onFlip, onReady, dragging }: BandProps) {
   const textures = useCardTextures(c, lang);
-  const cardGroup = useRef<THREE.Group>(null);
-  const visualGroup = useRef<THREE.Group>(null);
-  const ropeMesh = useRef<THREE.InstancedMesh>(null);
-  const rope = useMemo(createRope, []);
-  const drag = useRef<DragState | null>(null);
-  const dragTarget = useRef<Vec2 | null>(null);
-  const dragRotation = useRef({ x: 0, y: 0 });
-  const flipAngle = useRef(0);
-  const ready = useRef(false);
-  const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), []);
-  const helpers = useMemo(() => ({
-    matrix: new THREE.Matrix4(),
-    midpoint: new THREE.Vector3(),
-    direction: new THREE.Vector3(),
-    quaternion: new THREE.Quaternion(),
-    scale: new THREE.Vector3(),
-    up: new THREE.Vector3(0, 1, 0),
-  }), []);
+  const bandTexture = useMemo(() => buildBandTexture(c, lang), [c, lang]);
+  useEffect(() => () => bandTexture.dispose(), [bandTexture]);
+  const band = useRef<THREE.Mesh<MeshLineGeometry, MeshLineMaterial>>(null);
+  const fixed = useRef<RapierRigidBody>(null!);
+  const j1 = useRef<RapierRigidBody>(null!);
+  const j2 = useRef<RapierRigidBody>(null!);
+  const j3 = useRef<RapierRigidBody>(null!);
+  const card = useRef<RapierRigidBody>(null!);
+  const flipGroup = useRef<THREE.Group>(null);
+  const lerped = useRef(new Map<RapierRigidBody, THREE.Vector3>());
+  const readyRef = useRef(false);
+  const [dragged, setDragged] = useState<THREE.Vector3 | null>(null);
+  const tap = useRef<{ x: number; y: number; t: number; moved: boolean } | null>(null);
+  const v = useMemo(() => ({ vec: new THREE.Vector3(), dir: new THREE.Vector3(), ang: new THREE.Vector3(), rot: new THREE.Vector3() }), []);
+  const [curve] = useState(() => {
+    const k = new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+    k.curveType = "chordal";
+    return k;
+  });
   const colors = useMemo(() => ({
     card: colorFromToken("--card", "#141b2a"),
     primary: colorFromToken("--primary", c.theme.primary),
     accent: colorFromToken("--accent", c.theme.accent),
   }), [c.theme.primary, c.theme.accent, c.theme.preset]);
 
-  useEffect(() => {
-    ropeMesh.current?.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    return () => { document.body.style.cursor = ""; };
-  }, []);
+  const anchor = useMemo(() => {
+    const x = (layout.slotX - layout.width / 2) / layout.ppu;
+    const y = layout.height / 2 / layout.ppu + 0.4;
+    const cardTop = (layout.height / 2 - layout.slotTop) / layout.ppu;
+    const seg = Math.max(0.12, (y - cardTop - (CLIP_Y - CARD_H / 2)) / 3);
+    return { x, y, seg };
+  }, [layout]);
 
-  useFrame((_, frameDelta) => {
-    const delta = Math.min(frameDelta, LANYARD_PHYSICS.maxFrameDelta);
-    advanceRope(rope, delta, dragTarget.current);
-    const points = rope.points;
-    const end = points[points.length - 1];
-    const beforeEnd = points[points.length - 2];
-    if (!end || !beforeEnd) return;
-    if (cardGroup.current) {
-      cardGroup.current.position.set(end.x, end.y, 0);
-      cardGroup.current.rotation.z = THREE.MathUtils.clamp(Math.atan2(end.x - beforeEnd.x, -(end.y - beforeEnd.y)) * 0.55, -0.35, 0.35);
+  useRopeJoint(fixed, j1, [[0, 0, 0], [0, 0, 0], anchor.seg]);
+  useRopeJoint(j1, j2, [[0, 0, 0], [0, 0, 0], anchor.seg]);
+  useRopeJoint(j2, j3, [[0, 0, 0], [0, 0, 0], anchor.seg]);
+  useSphericalJoint(j3, card, [[0, 0, 0], [0, CLIP_Y, 0]]);
+
+  useEffect(() => {
+    if (!dragged) return;
+    const end = (event: PointerEvent) => {
+      const start = tap.current;
+      if (start && !start.moved && performance.now() - start.t < 450) onFlip();
+      tap.current = null;
+      dragging.current = false;
+      setDragged(null);
+      document.body.style.cursor = "";
+      void event;
+    };
+    const move = (event: PointerEvent) => {
+      const start = tap.current;
+      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) start.moved = true;
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); };
+  }, [dragged, onFlip, dragging]);
+
+  useFrame((state, delta) => {
+    const bodies = [fixed.current, j1.current, j2.current, j3.current, card.current];
+    if (dragged && card.current) {
+      v.vec.set(state.pointer.x, state.pointer.y, 0.5).unproject(state.camera);
+      v.dir.copy(v.vec).sub(state.camera.position).normalize();
+      v.vec.add(v.dir.multiplyScalar(state.camera.position.length()));
+      bodies.forEach((b) => b?.wakeUp());
+      card.current.setNextKinematicTranslation({ x: v.vec.x - dragged.x, y: v.vec.y - dragged.y, z: v.vec.z - dragged.z });
     }
-    if (visualGroup.current) {
-      if (!drag.current) {
-        dragRotation.current.x = THREE.MathUtils.damp(dragRotation.current.x, 0, 3.5, delta);
-        dragRotation.current.y = THREE.MathUtils.damp(dragRotation.current.y, 0, 3.5, delta);
-      }
-      flipAngle.current = THREE.MathUtils.damp(flipAngle.current, flipped ? Math.PI : 0, 8, delta);
-      visualGroup.current.rotation.set(dragRotation.current.x, flipAngle.current + dragRotation.current.y, 0);
+    const [f, a, b, d, k] = bodies;
+    if (!f || !a || !b || !d || !k) return;
+    for (const body of [a, b]) {
+      let point = lerped.current.get(body);
+      if (!point) { point = new THREE.Vector3().copy(body.translation()); lerped.current.set(body, point); }
+      const distance = Math.max(0.1, Math.min(1, point.distanceTo(body.translation())));
+      point.lerp(body.translation(), Math.min(1, delta * (10 + distance * 40)));
     }
-    if (ropeMesh.current) {
-      for (let i = 0; i < points.length - 1; i += 1) {
-        const a = points[i];
-        const b = points[i + 1];
-        if (!a || !b) continue;
-        helpers.midpoint.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
-        helpers.direction.set(b.x - a.x, b.y - a.y, 0);
-        const length = helpers.direction.length();
-        helpers.quaternion.setFromUnitVectors(helpers.up, helpers.direction.normalize());
-        helpers.scale.set(1, length, 1);
-        helpers.matrix.compose(helpers.midpoint, helpers.quaternion, helpers.scale);
-        ropeMesh.current.setMatrixAt(i, helpers.matrix);
-      }
-      ropeMesh.current.instanceMatrix.needsUpdate = true;
+    const pa = lerped.current.get(a);
+    const pb = lerped.current.get(b);
+    if (!pa || !pb) return;
+    curve.points[0]?.copy(d.translation());
+    curve.points[1]?.copy(pb);
+    curve.points[2]?.copy(pa);
+    curve.points[3]?.copy(f.translation());
+    band.current?.geometry.setPoints(curve.getPoints(40));
+    v.ang.copy(k.angvel());
+    v.rot.copy(k.rotation());
+    k.setAngvel({ x: v.ang.x, y: v.ang.y - v.rot.y * 0.25, z: v.ang.z }, true);
+    if (flipGroup.current) {
+      flipGroup.current.rotation.y = THREE.MathUtils.damp(flipGroup.current.rotation.y, flipped ? Math.PI : 0, 9, delta);
     }
-    if (textures && !ready.current) {
-      ready.current = true;
-      onReady();
-    }
+    if (textures && !readyRef.current) { readyRef.current = true; onReady(); }
   });
 
-  const worldPoint = (event: ThreeEvent<PointerEvent>) => {
-    const output = new THREE.Vector3();
-    return event.ray.intersectPlane(plane, output) ? { x: output.x, y: output.y } : null;
-  };
-
   const onPointerDown = (event: ThreeEvent<PointerEvent>) => {
-    if (event.nativeEvent.button !== 0) return;
-    const world = worldPoint(event);
-    if (!world) return;
+    if (event.nativeEvent.button !== 0 || !card.current) return;
     event.stopPropagation();
-    (event.target as unknown as { setPointerCapture: (id: number) => void }).setPointerCapture(event.pointerId);
-    const end = ropeEnd(rope);
-    drag.current = {
-      pointerId: event.pointerId,
-      clientX: event.nativeEvent.clientX,
-      clientY: event.nativeEvent.clientY,
-      startedAt: performance.now(),
-      moved: false,
-      world,
-      end,
-      rotationX: dragRotation.current.x,
-      rotationY: dragRotation.current.y,
-    };
-    dragTarget.current = end;
-    event.nativeEvent.preventDefault();
+    dragging.current = true;
+    tap.current = { x: event.nativeEvent.clientX, y: event.nativeEvent.clientY, t: performance.now(), moved: false };
+    document.body.style.cursor = "grabbing";
+    setDragged(new THREE.Vector3().copy(event.point).sub(v.vec.copy(card.current.translation())));
   };
 
-  const onPointerMove = (event: ThreeEvent<PointerEvent>) => {
-    const active = drag.current;
-    if (!active || active.pointerId !== event.pointerId) return;
-    const world = worldPoint(event);
-    if (!world) return;
-    event.stopPropagation();
-    const dx = event.nativeEvent.clientX - active.clientX;
-    const dy = event.nativeEvent.clientY - active.clientY;
-    if (Math.hypot(dx, dy) > 5) active.moved = true;
-    dragTarget.current = {
-      x: THREE.MathUtils.clamp(active.end.x + world.x - active.world.x, -0.45, 0.45),
-      y: active.end.y + world.y - active.world.y,
-    };
-    dragRotation.current.x = THREE.MathUtils.clamp(active.rotationX + dy * 0.006, -0.55, 0.55);
-    dragRotation.current.y = THREE.MathUtils.clamp(active.rotationY + dx * 0.009, -1.15, 1.15);
-  };
-
-  const finishDrag = (event: ThreeEvent<PointerEvent>) => {
-    const active = drag.current;
-    if (!active || active.pointerId !== event.pointerId) return;
-    event.stopPropagation();
-    if (!active.moved && performance.now() - active.startedAt < 500) onFlip();
-    drag.current = null;
-    dragTarget.current = null;
-    (event.target as unknown as { releasePointerCapture: (id: number) => void }).releasePointerCapture(event.pointerId);
-  };
-
+  const segment = { type: "dynamic" as const, canSleep: true, colliders: false as const, angularDamping: 2, linearDamping: 2 };
+  const s = anchor.seg;
   return (
     <>
-      <ambientLight intensity={0.75} />
-      <directionalLight position={[3, 5, 6]} intensity={2.1} color={colors.primary} />
-      <directionalLight position={[-4, 0, 4]} intensity={1.2} color={colors.accent} />
-      <Environment resolution={64}>
-        <Lightformer intensity={2} position={[0, 5, 2]} scale={[8, 8, 1]} />
-        <Lightformer intensity={1.2} color={colors.primary} position={[-4, 1, 3]} rotation-y={Math.PI / 2} scale={[7, 2, 1]} />
-        <Lightformer intensity={1} color={colors.accent} position={[4, -1, 2]} rotation-y={-Math.PI / 2} scale={[6, 2, 1]} />
-      </Environment>
-
-      <instancedMesh ref={ropeMesh} args={[undefined, undefined, LANYARD_PHYSICS.pointCount - 1]} frustumCulled={false}>
-        <cylinderGeometry args={[0.026, 0.026, 1, 7]} />
-        <meshStandardMaterial color={colors.primary} metalness={0.75} roughness={0.3} />
-      </instancedMesh>
-      <mesh position={[LANYARD_PHYSICS.anchor.x, LANYARD_PHYSICS.anchor.y + 0.03, 0]}>
-        <torusGeometry args={[0.15, 0.045, 8, 28]} />
-        <meshStandardMaterial color={colors.accent} metalness={0.9} roughness={0.2} />
-      </mesh>
-
-      <group
-        ref={cardGroup}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
-        onPointerOver={(event) => { event.stopPropagation(); document.body.style.cursor = drag.current ? "grabbing" : "grab"; }}
-        onPointerOut={() => { if (!drag.current) document.body.style.cursor = ""; }}
-      >
-        <group ref={visualGroup}>
-          <RoundedBox args={[2.25, 3.3, 0.11]} radius={0.16} smoothness={4} position={[0, -1.66, 0]}>
-            <meshPhysicalMaterial color={colors.card} metalness={0.42} roughness={0.2} clearcoat={1} clearcoatRoughness={0.14} iridescence={0.65} iridescenceIOR={1.35} />
-          </RoundedBox>
-          {textures && (
-            <>
-              <mesh position={[0, -1.66, 0.061]}>
-                <planeGeometry args={[2.2, 3.25]} />
-                <meshPhysicalMaterial map={textures.front} transparent roughness={0.22} metalness={0.18} clearcoat={1} clearcoatRoughness={0.12} iridescence={0.8} iridescenceIOR={1.3} />
-              </mesh>
-              <mesh position={[0, -1.66, -0.061]} rotation-y={Math.PI}>
-                <planeGeometry args={[2.2, 3.25]} />
-                <meshPhysicalMaterial map={textures.back} transparent roughness={0.22} metalness={0.18} clearcoat={1} clearcoatRoughness={0.12} iridescence={0.8} iridescenceIOR={1.3} />
-              </mesh>
-            </>
-          )}
-          <mesh position={[0, -0.16, 0.09]}>
-            <torusGeometry args={[0.13, 0.035, 8, 24]} />
-            <meshStandardMaterial color={colors.accent} metalness={0.9} roughness={0.18} />
-          </mesh>
-          <mesh position={[0, -0.01, 0]}>
-            <boxGeometry args={[0.28, 0.17, 0.15]} />
-            <meshStandardMaterial color={colors.primary} metalness={0.85} roughness={0.22} />
-          </mesh>
-        </group>
+      <group position={[anchor.x, anchor.y, 0]}>
+        <RigidBody ref={fixed} {...segment} type="fixed" />
+        <RigidBody position={[s * 0.6, -s, 0]} ref={j1} {...segment}><BallCollider args={[0.1]} /></RigidBody>
+        <RigidBody position={[s * 1.2, -s * 2, 0]} ref={j2} {...segment}><BallCollider args={[0.1]} /></RigidBody>
+        <RigidBody position={[s * 1.8, -s * 3, 0]} ref={j3} {...segment}><BallCollider args={[0.1]} /></RigidBody>
+        <RigidBody position={[s * 2.2, -s * 3 - CLIP_Y, 0]} ref={card} {...segment} type={dragged ? "kinematicPosition" : "dynamic"}>
+          <CuboidCollider args={[CARD_W / 2, CARD_H / 2, 0.02]} />
+          <group
+            onPointerDown={onPointerDown}
+            onPointerOver={() => { if (!dragging.current) document.body.style.cursor = "grab"; }}
+            onPointerOut={() => { if (!dragging.current) document.body.style.cursor = ""; }}
+          >
+            <group ref={flipGroup}>
+              <RoundedBox args={[CARD_W, CARD_H, 0.04]} radius={0.07} smoothness={4}>
+                <meshPhysicalMaterial color={colors.card} metalness={0.35} roughness={0.3} clearcoat={1} clearcoatRoughness={0.15} />
+              </RoundedBox>
+              {textures && (
+                <>
+                  <mesh position={[0, 0, 0.0215]}>
+                    <planeGeometry args={[CARD_W - 0.02, CARD_H - 0.02]} />
+                    <meshBasicMaterial map={textures.front} transparent toneMapped={false} />
+                  </mesh>
+                  <mesh position={[0, 0, -0.0215]} rotation-y={Math.PI}>
+                    <planeGeometry args={[CARD_W - 0.02, CARD_H - 0.02]} />
+                    <meshBasicMaterial map={textures.back} transparent toneMapped={false} />
+                  </mesh>
+                </>
+              )}
+            </group>
+            <mesh position={[0, CLIP_Y - 0.08, 0]}>
+              <boxGeometry args={[0.34, 0.16, 0.08]} />
+              <meshStandardMaterial color={colors.primary} metalness={0.85} roughness={0.22} />
+            </mesh>
+          </group>
+          <Html position={[CARD_W / 2 - 0.02, -CARD_H / 2 + 0.02, 0.05]} center zIndexRange={[25, 21]}>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={onFlip}
+              aria-label={flipLabel}
+              title={flipLabel}
+              className="glass-control-primary pointer-events-auto grid h-10 w-10 place-items-center rounded-xl shadow-glow transition active:scale-95"
+            >
+              <Rotate3D className="h-4 w-4" />
+            </button>
+          </Html>
+        </RigidBody>
       </group>
+      <mesh ref={band}>
+        <meshLineGeometry />
+        <meshLineMaterial color="white" resolution={new THREE.Vector2(layout.width, layout.height)} useMap={1} map={bandTexture} repeat={new THREE.Vector2(-3, 1)} lineWidth={0.34} />
+      </mesh>
     </>
   );
 }
 
-export default function LanyardScene({ c, lang, flipped, onFlip, children }: { c: SiteContent; lang: Lang; flipped: boolean; onFlip: () => void; children: ReactNode }) {
+type SceneProps = { c: SiteContent; lang: Lang; flipped: boolean; flipLabel: string; onFlip: () => void };
+
+export default function LanyardScene({ c, lang, flipped, flipLabel, onFlip }: SceneProps) {
+  const slot = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const [host, setHost] = useState<{ layer: HTMLElement; source: HTMLElement } | null>(null);
+  const [layout, setLayout] = useState<Layout | null>(null);
   const [ready, setReady] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(true);
-  const [dpr, setDpr] = useState(1);
+  const [dpr, setDpr] = useState(1.5);
+
   useEffect(() => {
     const hints = navigator as Navigator & { deviceMemory?: number };
-    setDpr(lanyardDpr({ ...(hints.deviceMemory !== undefined ? { deviceMemory: hints.deviceMemory } : {}), hardwareConcurrency: navigator.hardwareConcurrency }, window.matchMedia("(pointer: coarse)").matches));
-    const element = container.current;
-    if (!element) return;
+    setDpr(lanyardDpr({ ...(hints.deviceMemory !== undefined ? { deviceMemory: hints.deviceMemory } : {}), hardwareConcurrency: navigator.hardwareConcurrency }, window.devicePixelRatio || 1));
+    const hero = slot.current?.closest<HTMLElement>("[data-hero]");
+    const layer = hero?.querySelector<HTMLElement>("[data-lanyard-layer]");
+    if (!hero || !layer || !slot.current) return;
+    setHost({ layer, source: hero });
+    const slotEl = slot.current;
+    const measure = () => {
+      const l = layer.getBoundingClientRect();
+      const r = slotEl.getBoundingClientRect();
+      const ppu = l.width < 640 ? 100 : l.width < 1024 ? 112 : 128;
+      setLayout({ width: Math.round(l.width), height: Math.round(l.height), slotX: Math.round(r.left - l.left + r.width / 2), slotTop: Math.round(r.top - l.top + 8), ppu });
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(layer);
+    resize.observe(slotEl);
+    // Block page scroll only while a finger is holding the card.
+    const touchMove = (event: TouchEvent) => { if (dragging.current) event.preventDefault(); };
+    hero.addEventListener("touchmove", touchMove, { passive: false });
     let intersecting = true;
     const update = () => setActive(intersecting && document.visibilityState !== "hidden");
-    const observer = new IntersectionObserver(([entry]) => {
-      intersecting = entry?.isIntersecting === true;
-      update();
-    });
-    observer.observe(element);
+    const io = new IntersectionObserver(([entry]) => { intersecting = entry?.isIntersecting === true; update(); });
+    io.observe(hero);
     document.addEventListener("visibilitychange", update);
-    update();
-    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", update); };
+    return () => {
+      resize.disconnect(); io.disconnect();
+      hero.removeEventListener("touchmove", touchMove);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, []);
+
+  const light = useMemo(() => ({ primary: colorFromToken("--primary", c.theme.primary), accent: colorFromToken("--accent", c.theme.accent) }), [c.theme.primary, c.theme.accent, c.theme.preset]);
+  const layoutKey = layout ? `${layout.width}x${layout.height}:${layout.slotX}:${layout.slotTop}` : "";
   return (
-    <div ref={container} data-scene-ready={ready ? "true" : undefined} data-lanyard-mode="interactive" data-frame-loop={active ? "always" : "never"} data-dpr={dpr} data-flipped={flipped} className="relative mx-auto w-full max-w-[22rem]">
-      <div className="h-[25rem] w-full sm:h-[28rem]" style={{ touchAction: "none" }} role="group" aria-label={lang === "ar" ? "بطاقة هوية تفاعلية ثلاثية الأبعاد" : "Interactive 3D identity card"}>
+    <div ref={slot} data-scene-ready={ready ? "true" : undefined} data-lanyard-mode="interactive" data-frame-loop={active ? "always" : "never"} data-dpr={dpr} data-flipped={flipped} className="h-[22rem] w-full sm:h-[26rem]" role="group" aria-label={lang === "ar" ? "بطاقة هوية تفاعلية ثلاثية الأبعاد" : "Interactive 3D identity card"}>
+      {host && layout && createPortal(
         <Canvas
           dpr={dpr}
           frameloop={active ? "always" : "never"}
-          camera={{ position: [0, -0.1, 8.4], fov: 38, near: 0.1, far: 50 }}
-          gl={{ antialias: false, alpha: true, powerPreference: "default" }}
-          onCreated={({ gl }) => { gl.setClearColor(0x000000, 0); gl.domElement.style.cursor = "grab"; }}
-          onPointerMissed={() => { document.body.style.cursor = ""; }}
+          eventSource={host.source}
+          camera={{ position: [0, 0, CAMERA_Z], fov: 25, near: 0.1, far: 60 }}
+          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          onCreated={({ gl, setEvents }) => {
+            gl.setClearColor(0x000000, 0);
+            setEvents({
+              compute: (event, state) => {
+                const rect = state.gl.domElement.getBoundingClientRect();
+                state.pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+                state.raycaster.setFromCamera(state.pointer, state.camera);
+              },
+            });
+          }}
+          style={{ pointerEvents: "none" }}
         >
-          <LanyardWorld c={c} lang={lang} flipped={flipped} onFlip={onFlip} onReady={() => setReady(true)} />
-        </Canvas>
-      </div>
-      {children}
+          <CameraFit layout={layout} />
+          <ambientLight intensity={Math.PI / 2} />
+          <Physics key={layoutKey} interpolate gravity={[0, -40, 0]} timeStep={1 / 60} paused={!active}>
+            <Band c={c} lang={lang} layout={layout} flipped={flipped} flipLabel={flipLabel} onFlip={onFlip} onReady={() => setReady(true)} dragging={dragging} />
+          </Physics>
+          <Environment resolution={64}>
+            <Lightformer intensity={2} position={[0, 5, 3]} scale={[10, 6, 1]} />
+            <Lightformer intensity={1.4} color={light.primary} position={[-5, 0, 3]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
+            <Lightformer intensity={1.2} color={light.accent} position={[5, -1, 3]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
+          </Environment>
+        </Canvas>,
+        host.layer,
+      )}
     </div>
   );
 }

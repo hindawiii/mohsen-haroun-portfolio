@@ -145,14 +145,13 @@ html[dir="rtl"] .font-display { font-family: var(--app-font-ar); }
 @utility gap-fluid { gap: var(--space-2); }
 @utility gap-fluid-lg { gap: var(--space-3); }
 @utility mt-fluid { margin-top: var(--space-3); }
-@utility text-display { font-size: clamp(2.1rem, 1.3rem + 3.6vw, 4.25rem); line-height: 1.05; letter-spacing: -0.02em; }
-@utility text-h2 { font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.6rem); line-height: 1.12; letter-spacing: -0.015em; }
-@utility text-lead { font-size: clamp(1rem, 0.92rem + 0.4vw, 1.2rem); line-height: 1.618; }
-@utility text-h3 { font-size: clamp(1.15rem, 1.02rem + 0.65vw, 1.55rem); line-height: 1.3; letter-spacing: -0.01em; }
-@utility text-card-title { font-size: clamp(0.98rem, 0.9rem + 0.35vw, 1.2rem); line-height: 1.4; }
-@utility text-card-body { font-size: clamp(0.82rem, 0.78rem + 0.2vw, 0.95rem); line-height: 1.65; }
-@utility text-card-meta { font-size: clamp(0.7rem, 0.67rem + 0.15vw, 0.82rem); line-height: 1.5; }
-@utility text-tag { font-size: clamp(0.65rem, 0.62rem + 0.14vw, 0.75rem); line-height: 1.5; }
+/* Six-step fluid type scale; public pages use only these. */
+@utility text-hero { font-size: clamp(2.25rem, 1.4rem + 3.8vw, 4.5rem); line-height: 1.04; letter-spacing: -0.025em; }
+@utility text-section { font-size: clamp(1.65rem, 1.2rem + 2vw, 2.75rem); line-height: 1.12; letter-spacing: -0.015em; }
+@utility text-title { font-size: clamp(1.08rem, 0.98rem + 0.5vw, 1.35rem); line-height: 1.35; letter-spacing: -0.01em; }
+@utility text-body { font-size: clamp(0.98rem, 0.93rem + 0.25vw, 1.12rem); line-height: 1.65; }
+@utility text-small { font-size: clamp(0.84rem, 0.81rem + 0.15vw, 0.93rem); line-height: 1.6; }
+@utility text-micro { font-size: clamp(0.7rem, 0.68rem + 0.1vw, 0.78rem); line-height: 1.5; letter-spacing: 0.02em; }
 @utility pt-safe { padding-top: env(safe-area-inset-top); }
 @utility pb-safe { padding-bottom: max(env(safe-area-inset-bottom), var(--space-3)); }
 @utility glass {
@@ -208,12 +207,12 @@ html[dir="rtl"] .font-display { font-family: var(--app-font-ar); }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(0.75rem) scale(0.9);
-  transition: height 300ms ease, margin-top 300ms ease, opacity 250ms ease, transform 300ms ease, visibility 0s linear 300ms;
+  transform: translateY(0.6rem);
+  transition: height 320ms ease, margin-top 320ms ease, opacity 280ms ease, transform 320ms cubic-bezier(.2,.8,.2,1), visibility 0s linear 300ms;
 }
 .dock-scroll-wrap.is-visible {
-  height: 3rem;
-  margin-top: 0.75rem;
+  height: 2.5rem;
+  margin-top: 0.625rem;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
