@@ -13,6 +13,10 @@ export type Project = {
   architecture: L[];
   challenges: L[];
   milestones: L[];
+  /** Case study: the problem the project tackles, the approach, and an honest current state. */
+  problem?: L;
+  solution?: L;
+  currentState?: L;
   /** Cover image (data URL or https URL). Empty = generated placeholder. */
   cover?: string;
   /** Deep-dive gallery. Empty = generated UI / architecture / output placeholders. */
@@ -23,7 +27,7 @@ export type Project = {
 
 const l = (en: string, ar: string): L => ({ en, ar });
 
-export const defaultProjects: Project[] = [
+const baseProjects: Project[] = [
   {
     id: "al-foras",
     name: l("Al-Foras (Opportunity AI)", "الفرص (Opportunity AI)"),
@@ -157,3 +161,42 @@ export const defaultProjects: Project[] = [
     milestones: [l("Blog section", "قسم المدونة")],
   },
 ];
+
+const unfinished = l(
+  "Still in progress: core screens exist, but data connections are incomplete and some flows don't load or save real data yet.",
+  "ما زال قيد العمل: الشاشات الأساسية موجودة، لكن ربط البيانات غير مكتمل وبعض المسارات لا تحمّل أو تحفظ بيانات حقيقية بعد.",
+);
+const caseStudy: Record<string, Pick<Project, "problem" | "solution" | "currentState">> = {
+  "al-foras": {
+    problem: l("Scholarships, jobs and grants are scattered across many sites with different formats, so good opportunities are easy to miss.", "المنح والوظائف والتمويلات متفرقة في مواقع كثيرة بتنسيقات مختلفة، فيسهل تفويت الفرص المناسبة."),
+    solution: l("Collect listings automatically, use Gemini to extract structured details and score relevance, then show matches in one interface.", "جمع الإعلانات آلياً، واستخدام Gemini لاستخراج التفاصيل المنظمة وتقييم الصلة، ثم عرض المطابقات في واجهة واحدة."),
+    currentState: unfinished,
+  },
+  harfi: {
+    problem: l("Most speech tools ignore Arabic diacritics, so learners get little useful feedback on exact pronunciation.", "معظم أدوات الكلام تتجاهل التشكيل العربي، فلا يحصل المتعلم على ملاحظات مفيدة عن دقة النطق."),
+    solution: l("Capture the learner's voice, compare it against diacritized targets and return sound-by-sound visual feedback.", "التقاط صوت المتعلم ومقارنته بالنص المشكّل وإعادة ملاحظات مرئية صوتاً بصوت."),
+    currentState: unfinished,
+  },
+  "zool-kaarb": {
+    problem: l("General assistants rarely understand the Sudanese dialect, and sending heavy media to servers is slow on mobile networks.", "المساعدات العامة نادراً ما تفهم اللهجة السودانية، وإرسال الوسائط الثقيلة للخوادم بطيء على شبكات الجوال."),
+    solution: l("Process media in the browser with WASM/FFmpeg and route requests to a multimodal model guided by dialect prompts.", "معالجة الوسائط في المتصفح عبر WASM/FFmpeg وتوجيه الطلبات لنموذج متعدد الوسائط بموجّهات اللهجة."),
+    currentState: unfinished,
+  },
+  nadi: {
+    problem: l("Store carts and checkout logic break easily as features grow without a clear state structure and tests.", "منطق السلة والدفع في المتاجر ينكسر بسهولة مع نمو الميزات دون بنية حالة واضحة واختبارات."),
+    solution: l("Typed domain models, a central store with derived selectors and automated tests around cart and checkout.", "نماذج مُنمّطة ومخزن مركزي بمحددات مشتقة واختبارات آلية حول السلة والدفع."),
+    currentState: l("MVP in testing: payment and seller features aren't connected yet, and some data flows are still unresolved.", "نسخة أولية قيد الاختبار: الدفع وميزات البائع غير مربوطة بعد، وبعض مسارات البيانات لم تُحل."),
+  },
+  "so-beauty": {
+    problem: l("Beauty storefronts are image-heavy and often slow and awkward on phones.", "متاجر التجميل مليئة بالصور وغالباً بطيئة وغير مريحة على الهواتف."),
+    solution: l("A component-based responsive storefront with a cart drawer and lazy-loaded, optimized images.", "واجهة متجر متجاوبة مبنية على المكونات مع سلة منزلقة وصور محسّنة بتحميل كسول."),
+    currentState: unfinished,
+  },
+  "portfolio-pro": {
+    problem: l("Showing engineering work clearly without heavy, slow pages.", "عرض الأعمال الهندسية بوضوح دون صفحات ثقيلة وبطيئة."),
+    solution: l("Static-first layouts with small interactive parts and smooth, jank-free motion.", "تخطيطات ثابتة أولاً مع أجزاء تفاعلية صغيرة وحركة سلسة دون اهتزاز."),
+    currentState: l("Live showcase; content and sections are still being refined.", "معرض حي؛ المحتوى والأقسام ما زالت قيد التحسين."),
+  },
+};
+
+export const defaultProjects: Project[] = baseProjects.map((p) => ({ ...p, ...caseStudy[p.id] }));

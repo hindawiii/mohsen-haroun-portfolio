@@ -297,6 +297,9 @@ function Panel({ onLock }: { onLock: () => void }) {
                   <Field label="التقنيات (افصل بفاصلة)"><TagsInput value={p.tech} onChange={(v) => setProject(p.id, (x) => ({ ...x, tech: v }))} /></Field>
                   <ImageField label="صورة الغلاف" value={p.cover ?? ""} fallback={coverOf({ ...p, cover: "" }, pi)} onChange={(v) => setProject(p.id, (x) => ({ ...x, cover: v }))} />
                   <GalleryEditor items={p.gallery ?? []} onChange={(g) => setProject(p.id, (x) => ({ ...x, gallery: g }))} />
+                  <Bi label="المشكلة" area value={p.problem ?? { en: "", ar: "" }} onChange={(v) => setProject(p.id, (x) => ({ ...x, problem: v }))} />
+                  <Bi label="الحل" area value={p.solution ?? { en: "", ar: "" }} onChange={(v) => setProject(p.id, (x) => ({ ...x, solution: v }))} />
+                  <Bi label="الحالة الحالية (بصراحة)" area value={p.currentState ?? { en: "", ar: "" }} onChange={(v) => setProject(p.id, (x) => ({ ...x, currentState: v }))} />
                   <BiList label="خطوات المعمارية" items={p.architecture} onChange={(v) => setProject(p.id, (x) => ({ ...x, architecture: v }))} />
                   <BiList label="التحديات والحلول" items={p.challenges} onChange={(v) => setProject(p.id, (x) => ({ ...x, challenges: v }))} />
                   <BiList label="المراحل القادمة" items={p.milestones} onChange={(v) => setProject(p.id, (x) => ({ ...x, milestones: v }))} />

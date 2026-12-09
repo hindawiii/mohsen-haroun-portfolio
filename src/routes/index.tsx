@@ -1,13 +1,13 @@
-import { ClientOnly, createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, Link, createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from "react";
 import { Github, Mail, Linkedin, MessageCircle, FileText, Menu, ArrowUpRight, ArrowUp, Cpu, Mic, Waves, Brain, Zap, Send } from "lucide-react";
 import { toast } from "sonner";
 import { defaultContent, useContent, type SiteContent } from "@/lib/content";
 import { useLang, ui } from "@/lib/i18n";
-import type { Project, ProjectStatus } from "@/data/projects";
+import type { Project } from "@/data/projects";
 import { portraitSvg } from "@/lib/placeholders";
-import { coverOf, galleryOf } from "@/lib/projectMedia";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { coverOf } from "@/lib/projectMedia";
+import { StatusTag, Tech } from "@/components/ProjectBits";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { FloatingDock } from "@/components/FloatingDock";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const statusColor: Record<ProjectStatus, string> = { active: "bg-accent", testing: "bg-warning", dev: "bg-primary", live: "bg-accent" };
 const wrap = "mx-auto w-full max-w-6xl px-gutter";
 const IdentityLanyard = lazy(() => import("@/components/lanyard/IdentityLanyard"));
 
@@ -34,7 +33,6 @@ function Index() {
   const c = useContent();
   const { lang, setLang, t } = useLang();
   const [filter, setFilter] = useState<"all" | "ai" | "fullstack">("all");
-  const [open, setOpen] = useState<{ p: Project; i: number } | null>(null);
   const [menu, setMenu] = useState(false);
 
   const nav = [["about", ui.about], ["projects", ui.projects], ["lab", ui.lab], ["skills", ui.skills], ["contact", ui.contact]] as const;
@@ -93,7 +91,7 @@ function Index() {
             <p className="mt-fluid rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">{t(ui.noProjects)}</p>
           ) : (
             <div className="mt-fluid grid auto-rows-fr gap-fluid sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map(({ p, i }) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpen({ p, i })} />)}
+              {shown.map(({ p, i }) => <ProjectCard key={p.id} p={p} i={i} />)}
             </div>
           )}
         </section>
@@ -148,11 +146,6 @@ function Index() {
         </div>
       </footer>
 
-      <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto border-border bg-card">
-          {open && <DeepDive p={open.p} i={open.i} />}
-        </DialogContent>
-      </Dialog>
       <FloatingDock />
     </div>
   );
@@ -244,99 +237,44 @@ function SectionTitle({ k, title }: { k: string; title: string }) {
   );
 }
 
-function StatusTag({ s }: { s: ProjectStatus }) {
+function ProjectCard({ p, i }: { p: Project; i: number }) {
   const { t } = useLang();
-  return (
-    <span className="glass inline-flex items-center gap-2 rounded-lg px-2.5 py-1 text-micro">
-      <span className="relative flex h-2 w-2"><span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 ${statusColor[s]}`} /><span className={`relative h-2 w-2 rounded-full ${statusColor[s]}`} /></span>
-      {t(ui[`status_${s}`])}
-    </span>
-  );
-}
-
-function Tech({ items }: { items: string[] }) {
-  return <div className="flex flex-wrap gap-1.5" dir="ltr">{items.map((x) => <span key={x} className="glass-control max-w-full break-words rounded-md px-2 py-0.5 font-mono text-micro">{x}</span>)}</div>;
-}
-
-function ProjectCard({ p, i, onOpen }: { p: Project; i: number; onOpen: () => void }) {
-  const { t } = useLang();
-  const [pos, setPos] = useState({ x: -999, y: -999 });
+  const [fx, setFx] = useState({ x: -999, y: -999, rx: 0, ry: 0 });
+  // Glow + slight tilt only for a fine pointer (desktop) and when motion is allowed.
+  const onMove = (e: MouseEvent<HTMLElement>) => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setFx({ x, y, rx: still ? 0 : (0.5 - y / r.height) * 5, ry: still ? 0 : (x / r.width - 0.5) * 5 });
+  };
+  const link = { to: "/projects/$id", params: { id: p.id } } as const;
   return (
     <article
-      onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPos({ x: e.clientX - r.left, y: e.clientY - r.top }); }}
-      onMouseLeave={() => setPos({ x: -999, y: -999 })}
-      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition hover:border-primary/50 hover:shadow-glow ${p.placement === "featured" ? "sm:col-span-2" : ""}`}
+      onMouseMove={onMove}
+      onMouseLeave={() => setFx({ x: -999, y: -999, rx: 0, ry: 0 })}
+      style={{ transform: `perspective(900px) rotateX(${fx.rx}deg) rotateY(${fx.ry}deg)` }}
+      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-[transform,border-color,box-shadow] duration-200 ease-out hover:border-primary/50 hover:shadow-glow ${p.placement === "featured" ? "sm:col-span-2" : ""}`}
     >
-      <div className="pointer-events-none absolute inset-0 z-10 opacity-0 transition group-hover:opacity-100" style={{ background: `radial-gradient(300px circle at ${pos.x}px ${pos.y}px, color-mix(in oklab, var(--primary) 12%, transparent), transparent 70%)` }} />
-      <button onClick={onOpen} className="relative block aspect-[16/9] overflow-hidden border-b border-border" aria-label={t(ui.deepDive)}>
-        <img src={coverOf(p, i)} alt={t(p.name)} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
+      <div className="pointer-events-none absolute inset-0 z-10 opacity-0 transition group-hover:opacity-100" style={{ background: `radial-gradient(320px circle at ${fx.x}px ${fx.y}px, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%)` }} />
+      <Link {...link} className="relative block aspect-[16/10] overflow-hidden border-b border-border" aria-label={`${t(ui.deepDive)}: ${t(p.name)}`}>
+        <img src={coverOf(p, i)} alt={t(p.name)} loading="lazy" className="h-full w-full object-cover transition duration-500 motion-safe:group-hover:scale-[1.04]" />
         <span className="absolute start-3 top-3"><StatusTag s={p.status} /></span>
-      </button>
+      </Link>
       <div className="relative flex min-w-0 flex-1 flex-col p-[var(--space-2)]">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-micro break-words text-muted-foreground">{t(ui[p.category])}</span>
-          <a href={p.repo} target="_blank" rel="noreferrer" aria-label="GitHub repo" className="relative z-20 shrink-0 text-muted-foreground hover:text-primary"><Github className="h-4 w-4" /></a>
-        </div>
+        <span className="text-micro break-words text-muted-foreground">{t(ui[p.category])}</span>
         <h3 className="mt-1 text-title break-words font-bold">{t(p.name)}</h3>
         <p className="mt-2 line-clamp-3 flex-1 text-small break-words text-muted-foreground">{t(p.summary)}</p>
-        <div className="mt-3"><Tech items={p.tech.slice(0, 4)} /></div>
-        <button onClick={onOpen} className="glass-control-primary relative z-20 mt-4 inline-flex items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-small font-medium hover:border-primary">
-          {t(ui.deepDive)}<ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" />
-        </button>
+        <div className="mt-3"><Tech items={p.tech.slice(0, 5)} /></div>
+        <div className="relative z-20 mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+          <Link {...link} className="glass-control-primary inline-flex min-h-11 items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3 text-small font-medium hover:border-primary">
+            {t(ui.deepDive)}<ArrowUpRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" />
+          </Link>
+          <a href={p.repo} target="_blank" rel="noreferrer" className="glass-control inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-small hover:border-primary"><Github className="h-4 w-4" />GitHub</a>
+        </div>
       </div>
     </article>
   );
-}
-
-function DeepDive({ p, i }: { p: Project; i: number }) {
-  const { t } = useLang();
-  const shots = galleryOf(p, i);
-  const [cur, setCur] = useState(0);
-  const shot = shots[cur] ?? shots[0];
-  return (
-    <>
-      <DialogHeader className="text-start">
-        <div><StatusTag s={p.status} /></div>
-        <DialogTitle className="font-display text-title break-words">{t(p.name)}</DialogTitle>
-        <DialogDescription className="text-small break-words">{t(p.summary)}</DialogDescription>
-      </DialogHeader>
-      {shot && (
-        <Block title={t(ui.gallery)} tone="text-primary">
-          <div className="overflow-hidden rounded-xl border border-border bg-background">
-            <img src={shot.src} alt={t(shot.caption)} className="aspect-[16/10] w-full object-cover" />
-          </div>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {shots.map((s, k) => (
-              <button key={k} onClick={() => setCur(k)} className={`overflow-hidden rounded-lg border text-start ${k === cur ? "border-primary" : "border-border opacity-70 hover:opacity-100"}`}>
-                <img src={s.src} alt="" className="aspect-[16/10] w-full object-cover" />
-                <span className="block truncate px-2 py-1 text-micro">{t(s.caption)}</span>
-              </button>
-            ))}
-          </div>
-        </Block>
-      )}
-      <Tech items={p.tech} />
-      <div className="grid gap-fluid md:grid-cols-2">
-        <Block title={t(ui.archOverview)} tone="text-primary">
-          <ol className="space-y-2">
-            {p.architecture.map((s, k) => (
-              <li key={k} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-primary/40 font-mono text-micro text-primary">{k + 1}</span><span className="text-small">{t(s)}</span></li>
-            ))}
-          </ol>
-        </Block>
-        <Block title={t(ui.challenges)} tone="text-accent">
-          <ul className="space-y-2">{p.challenges.map((s, k) => <li key={k} className="rounded-lg border border-border bg-background/50 p-3 text-small">{t(s)}</li>)}</ul>
-        </Block>
-      </div>
-      <Block title={t(ui.milestones)} tone="text-warning">
-        <ul className="list-inside list-disc space-y-1 text-small text-muted-foreground">{p.milestones.map((s, k) => <li key={k}>{t(s)}</li>)}</ul>
-      </Block>
-      <a href={p.repo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-small text-primary"><Github className="h-4 w-4" />GitHub</a>
-    </>
-  );
-}
-function Block({ title, tone, children }: { title: string; tone: string; children: ReactNode }) {
-  return <div><h4 className={`mb-2 text-micro font-semibold ${tone}`}>{title}</h4>{children}</div>;
 }
 
 const stages = [

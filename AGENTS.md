@@ -34,3 +34,4 @@ use the editor.
 - `/admin` is unlisted and gated by a client-side PIN hash in localStorage — it is a convenience lock, not real security, since there is no backend.
 - The hero identity lanyard is lazy-loaded R3F + @react-three/rapier + meshline under `src/components/lanyard/`; its canvas is portaled into a full-width `[data-lanyard-layer]` over the hero with the hero as eventSource, so the card is never clipped and text stays clickable. Only reduced-motion, Save-Data or missing WebGL select static mode; DPR follows the screen (cap 2, 1.5 on limited hardware); offscreen/hidden scenes pause.
 - Public pages use only the six fluid type utilities in `src/styles.css` (text-hero/section/title/body/small/micro); no fixed text sizes.
+- Each project has its own case study page at /projects/<id> (src/routes/projects.$id.tsx); cards link there instead of a modal so each case study has its own URL. Shared card bits live in src/components/ProjectBits.tsx.
